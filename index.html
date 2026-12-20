@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스마트 교무일지</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- SheetJS (엑셀 양식/업로드) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip (정식 한글 ODT 파일 생성) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+    /* 교육활동지원계획 미리보기 & 출력 공통 스타일 */
+    .nl-sheet { width: 100%; max-width: 720px; margin: 0 auto; color: #0f172a; }
+    .nl-meta { display: flex; justify-content: space-between; font-size: 12px; color: #475569; margin-bottom: 12px; min-height: 16px; }
+    .nl-title { font-size: 20px; font-weight: 800; text-align: center; margin: 0 0 16px; padding: 10px 0; border-top: 2px solid #1e293b; border-bottom: 2px solid #1e293b; letter-spacing: -0.02em; }
+    .nl-greeting { font-size: 12.5px; line-height: 1.65; white-space: pre-line; margin: 0 0 16px; color: #1e293b; }
+    .nl-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 16px; font-size: 12px; }
+    .nl-th { background: #f1f5f9; border: 1px solid #94a3b8; padding: 7px 8px; text-align: center; font-weight: 700; color: #0f172a; }
+    .nl-td { border: 1px solid #94a3b8; padding: 7px 8px; vertical-align: middle; word-break: break-word; color: #0f172a; }
+    .nl-center { text-align: center; }
+    .nl-strong { font-weight: 600; }
+    .nl-empty { padding: 18px 8px; color: #94a3b8; }
+    .nl-footer { font-size: 12px; line-height: 1.6; white-space: pre-line; margin: 0; color: #475569; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen overflow-x-hidden">
+
+  <!-- ==================== 1. 로그인 / 보안 게이트 오버레이 ==================== -->
+  <div id="authGateOverlay" class="fixed inset-0 z-[90] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+      <div class="px-6 pt-7 pb-5 bg-gradient-to-br from-indigo-600 to-blue-600 text-white text-center">
+        <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 mx-auto flex items-center justify-center mb-3 text-2xl">📘</div>
+        <h1 class="text-xl font-extrabold tracking-tight">스마트 교무일지</h1>
+        <p class="text-xs text-indigo-100 mt-1">관리자 비밀번호로 로그인하거나 일반 열람 모드로 입장하세요.</p>
+      </div>
+      <div class="p-6 space-y-3.5">
+        <p id="authGateError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <!-- Firebase Google 로그인 버튼 (비밀번호 전용 정책으로 기본 숨김) -->
+        <button id="btnGoogleLogin" type="button"
+          class="hidden w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          <span>Google 계정으로 로그인</span>
+        </button>
+
+        <form id="authGateForm" class="space-y-3">
+          <div id="authEmailGroup" class="hidden">
+            <label for="authGateEmail" class="block text-xs font-semibold text-slate-700 mb-1">관리자 이메일</label>
+            <input id="authGateEmail" type="email" placeholder="admin@school.local"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label id="authGatePasswordLabel" for="authGatePassword" class="block text-xs font-semibold text-slate-700 mb-1">관리자 비밀번호</label>
+            <input id="authGatePassword" type="password" placeholder="비밀번호 입력"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="authPasswordConfirmGroup" class="hidden">
+            <label for="authGatePasswordConfirm" class="block text-xs font-semibold text-slate-700 mb-1">비밀번호 확인</label>
+            <input id="authGatePasswordConfirm" type="password" placeholder="비밀번호 다시 입력"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <input id="authGateRemember" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+            <span>로그인 상태 유지</span>
+          </label>
+          <button id="authGateSubmitBtn" type="submit"
+            class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition cursor-pointer">
+            관리자 로그인
+          </button>
+        </form>
+
+        <button id="btnViewerModeEnter" type="button"
+          class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-xs transition cursor-pointer">
+          일반 열람 모드로 보기 (외부 입력 링크 · 복사 · 교육활동지원계획 허용)
+        </button>
+
+        <button id="btnSandboxDemoEnter" type="button"
+          class="hidden w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs transition cursor-pointer">
+          미리보기 바로 체험 (관리자 예시 일정 포함)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 읽기 전용 공유 미리보기 화면 (#reportData=...) ==================== -->
+  <div id="reportGuestView" class="hidden min-h-screen bg-slate-50 p-4 sm:p-6">
+    <div class="max-w-3xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="inline-flex px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">공유된 교무일지</span>
+          <h1 id="reportGuestTitle" class="text-lg font-extrabold text-slate-900 mt-1">교무일지 미리보기</h1>
+        </div>
+        <button id="btnReportGuestCopy" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">내용 복사</button>
+      </div>
+      <div id="reportGuestBody" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 text-sm whitespace-pre-line leading-relaxed text-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 전달사항 외부 입력 화면 (?memoToken=...) ==================== -->
+  <div id="memoGuestView" class="hidden min-h-screen bg-slate-50 p-4 sm:p-6 flex items-start justify-center">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm w-full max-w-lg p-6 space-y-4 mt-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-flex px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">외부 입력 전용</span>
+          <h1 class="text-lg font-extrabold text-slate-900 mt-1">전달사항 입력</h1>
+        </div>
+        <button id="btnMemoGuestClose" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer">돌아가기</button>
+      </div>
+      <form id="memoGuestForm" class="space-y-3">
+        <div>
+          <label for="memoGuestDate" class="block text-xs font-semibold text-slate-700 mb-1">날짜</label>
+          <input id="memoGuestDate" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label for="memoGuestAuthor" class="block text-xs font-semibold text-slate-700 mb-1">작성자 / 부서</label>
+          <input id="memoGuestAuthor" type="text" placeholder="예: 3학년부, 홍길동" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label for="memoGuestContent" class="block text-xs font-semibold text-slate-700 mb-1">전달 내용</label>
+          <textarea id="memoGuestContent" rows="4" required placeholder="전달사항을 입력하세요." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer">전달사항 등록</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 출장·보결 외부 입력 전체화면 (?subBoardToken=...) ==================== -->
+  <div id="subBoardGuestView" class="hidden fixed inset-0 z-[85] bg-slate-50 flex flex-col">
+    <div class="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">외부 입력</span>
+        <span class="text-sm font-extrabold text-slate-900">출장 · 보결 현황 보드</span>
+      </div>
+      <button id="btnSubBoardGuestBack" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">← 교무일지로 돌아가기</button>
+    </div>
+    <iframe id="subBoardGuestFrame" class="flex-1 w-full border-0 bg-slate-50" title="출장 보결 외부 입력"></iframe>
+  </div>
+
+  <!-- ==================== 5. 메인 앱 셸 ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm no-print">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0 text-lg">📘</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">스마트 교무일지</h1>
+              <button id="btnDataModeBadge" type="button" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold cursor-pointer">
+                <span id="dataModeDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="dataModeText">일반 열람 모드 (잠금)</span>
+              </button>
+              <span id="cloudSyncBadge" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">
+                <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span id="cloudSyncText">기기 저장</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btnOpenSearchBar" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer" title="검색">🔍 <span class="hidden sm:inline">검색</span></button>
+          <button id="btnAdminLoginHeader" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer">관리자 로그인</button>
+          <button id="btnLogout" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-bold cursor-pointer">로그아웃</button>
+        </div>
+      </div>
+
+      <!-- 검색바 -->
+      <div id="searchBarWrap" class="hidden max-w-7xl mx-auto px-3 sm:px-6 pb-2.5">
+        <div class="flex items-center gap-2">
+          <input id="globalSearchInput" type="search" placeholder="일과운영, 출장, 보결, 전달사항, 학생생활지도 검색..."
+            class="flex-1 px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btnClearSearch" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer">초기화</button>
+        </div>
+      </div>
+
+      <!-- 날짜 / 보기 전환 / 분류 필터 -->
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-0.5 bg-slate-100 rounded-xl border border-slate-200">
+            <button data-view="day" type="button" class="view-tab-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm cursor-pointer">일간</button>
+            <button data-view="week" type="button" class="view-tab-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">주간</button>
+            <button data-view="month" type="button" class="view-tab-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">월간</button>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-0.5 shadow-sm">
+            <button id="btnPrevPeriod" type="button" class="px-2 py-1 rounded-lg hover:bg-slate-100 text-xs font-bold cursor-pointer">◀</button>
+            <button id="btnCurrentDateLabel" type="button" class="px-2.5 py-1 text-xs sm:text-sm font-extrabold text-slate-900 min-w-[130px] text-center cursor-pointer">-</button>
+            <button id="btnNextPeriod" type="button" class="px-2 py-1 rounded-lg hover:bg-slate-100 text-xs font-bold cursor-pointer">▶</button>
+            <button id="btnGoToday" type="button" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold cursor-pointer">오늘</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button data-cat="전체" type="button" class="cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white cursor-pointer">전체</button>
+          <button data-cat="교육활동" type="button" class="cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer">교육활동</button>
+          <button data-cat="교무행정" type="button" class="cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer">교무행정</button>
+          <button data-cat="기타" type="button" class="cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer">기타</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 본문 2단 레이아웃 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- 좌측 주 콘텐츠 (8칸) -->
+      <section class="lg:col-span-8 space-y-4">
+        <!-- 일간 보기 -->
+        <div id="dayViewSection" class="space-y-4">
+          <!-- 일과운영 카드 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-extrabold text-slate-900">일과운영</h2>
+                <span id="dayEventCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">0건</span>
+              </div>
+              <button id="btnAddEventCard" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">+ 추가</button>
+            </div>
+            <div id="eventListContainer" class="space-y-2"></div>
+          </div>
+
+          <!-- 출장 · 보결 현황 카드 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-slate-900">출장 · 보결 현황</h2>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btnOpenSubBoardImport" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">↻ 출장·보결 가져오기</button>
+                <button id="btnOpenSubBoardPopup" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer">보결·출장 현황 보드</button>
+                <button id="btnOpenSubBoardGuestLink" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer">🔗 외부 입력 링크</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-700">출장 · 연수</span>
+                  <button id="btnAddTrip" type="button" class="hidden px-2 py-0.5 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold cursor-pointer">+ 추가</button>
+                </div>
+                <div id="tripListContainer" class="space-y-1.5"></div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-700">보결</span>
+                  <button id="btnAddSub" type="button" class="hidden px-2 py-0.5 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold cursor-pointer">+ 추가</button>
+                </div>
+                <div id="subListContainer" class="space-y-1.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 전달사항 / 학생생활지도 나란히 배치 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 전달사항 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-sm font-extrabold text-slate-900">전달사항</h2>
+                  <span id="dayMemoCountBadge" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">0건</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btnOpenMemoShareModal" type="button" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-bold cursor-pointer">🔗 외부 입력 링크</button>
+                  <button id="btnAddMemo" type="button" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold cursor-pointer">+ 추가</button>
+                </div>
+              </div>
+              <div id="memoListContainer" class="space-y-2"></div>
+            </div>
+
+            <!-- 학생생활지도 (외부 입력 링크 제외) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-sm font-extrabold text-slate-900">학생생활지도</h2>
+                  <span id="dayGuidanceCountBadge" class="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[11px] font-bold">0건</span>
+                </div>
+                <button id="btnAddGuidance" type="button" class="hidden px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold cursor-pointer">+ 추가</button>
+              </div>
+              <div id="guidanceListContainer" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 주간 보기 -->
+        <div id="weekViewSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">주간 일과운영</h2>
+          <div id="weekGridContainer" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- 월간 보기 -->
+        <div id="monthViewSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">월간 일과운영</h2>
+          <div id="monthGridContainer" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <!-- 우측 사이드 패널 (4칸) -->
+      <aside class="lg:col-span-4 space-y-4">
+        <!-- 1. 교무일지 원클릭 복사 (비관리자 허용) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">교무일지 원클릭 복사</h2>
+          <p class="text-[11px] text-slate-500">선택된 날짜의 일과운영·출장·보결·전달사항·학생생활지도를 한 번에 복사합니다.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnCopyNeis" type="button" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer">나이스 업로드 복사</button>
+            <button id="btnOpenCopyPreview" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">미리보기</button>
+          </div>
+        </div>
+
+        <!-- 2. 교육활동지원계획 (독립 메뉴, 비관리자 허용) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">교육활동지원계획</h2>
+            <span id="newsletterSummaryBadge" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">-</span>
+          </div>
+          <p class="text-[11px] text-slate-500">선택된 월의 일과운영으로 교육활동지원계획을 작성·인쇄·한글(ODT) 저장합니다.</p>
+          <button id="btnOpenNewsletterModal" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer">교육활동지원계획 열기</button>
+        </div>
+
+        <!-- 3. 교무일지 기능관리 (관리자 전용) -->
+        <div id="adminToolsCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">교무일지 기능관리</h2>
+            <span id="adminToolsLockBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">🔒 관리자 전용</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnDownloadExcelTemplate" type="button" class="py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">엑셀 양식 다운로드</button>
+            <button id="btnUploadExcelTrigger" type="button" class="py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">엑셀 파일 업로드 (일괄 등록)</button>
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </div>
+          <button id="btnOpenMonthDeleteModal" type="button" class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer">월 단위 일과운영 삭제</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnExportBackupJson" type="button" class="py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">JSON 백업 저장</button>
+            <button id="btnImportBackupJsonTrigger" type="button" class="py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">JSON 백업 복구</button>
+            <input id="backupJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+          <button id="btnOpenLinkManager" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold cursor-pointer">외부 연동 링크 관리</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 모바일 빠른 등록 FAB (관리자 전용) -->
+    <button id="btnMobileFab" type="button" class="hidden lg:hidden fixed bottom-5 right-5 z-20 w-12 h-12 rounded-full bg-indigo-600 text-white shadow-lg text-2xl font-bold flex items-center justify-center cursor-pointer">+</button>
+  </div>
+
+  <!-- ==================== 6. 모달 영역 ==================== -->
+  <!-- 일과운영 등록/수정 모달 -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 id="eventModalTitle" class="text-sm font-extrabold text-slate-900">일과운영 등록</h3>
+        <button data-close-modal="eventModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="eventForm" class="p-5 space-y-3">
+        <input id="eventIdInput" type="hidden" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">날짜</label>
+            <input id="eventDateInput" type="date" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">분류</label>
+            <select id="eventCategoryInput" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl">
+              <option value="교육활동">교육활동</option>
+              <option value="교무행정">교무행정</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">제목</label>
+          <input id="eventTitleInput" type="text" required placeholder="예: 현장체험학습, 교직원 회의" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">교시 / 시간</label>
+            <input id="eventTimeInput" type="text" placeholder="예: 1~4교시, 15:00" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">담당자</label>
+            <input id="eventManagerInput" type="text" placeholder="예: 교무부, 홍길동" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">대상 학년 (중복 선택)</label>
+          <div id="eventGradesWrap" class="flex flex-wrap gap-1.5">
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="전교생" class="event-grade-chk mr-1" />전교생</label>
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="1학년" class="event-grade-chk mr-1" />1</label>
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="2학년" class="event-grade-chk mr-1" />2</label>
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="3학년" class="event-grade-chk mr-1" />3</label>
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="4학년" class="event-grade-chk mr-1" />4</label>
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="5학년" class="event-grade-chk mr-1" />5</label>
+            <label class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" value="6학년" class="event-grade-chk mr-1" />6</label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">비고 / 세부내용</label>
+          <textarea id="eventNoteInput" rows="2" placeholder="장소, 준비물 등" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button data-close-modal="eventModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 출장 등록 모달 -->
+  <div id="tripModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">출장 · 연수 등록</h3>
+        <button data-close-modal="tripModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="tripForm" class="p-5 space-y-3">
+        <input id="tripIdInput" type="hidden" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="tripDateInput" type="date" required class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <select id="tripTypeInput" class="px-3 py-2 text-xs border border-slate-300 rounded-xl">
+            <option value="출장">출장</option><option value="연수">연수</option><option value="연가">연가</option><option value="병가">병가</option><option value="공가">공가</option><option value="조퇴">조퇴</option><option value="기타">기타</option>
+          </select>
+        </div>
+        <input id="tripNameInput" type="text" required placeholder="성명" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <input id="tripTimeInput" type="text" placeholder="시간 (예: 종일, 오후)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <input id="tripReasonInput" type="text" placeholder="사유 / 장소" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button data-close-modal="tripModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 보결 등록 모달 -->
+  <div id="subModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">보결 등록</h3>
+        <button data-close-modal="subModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="subForm" class="p-5 space-y-3">
+        <input id="subIdInput" type="hidden" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="subDateInput" type="date" required class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <input id="subPeriodInput" type="text" required placeholder="교시 (예: 2교시)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        </div>
+        <input id="subTeacherInput" type="text" required placeholder="보결 교사 성명" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <input id="subTargetInput" type="text" placeholder="원담당 교사 / 학급" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <input id="subNoteInput" type="text" placeholder="비고" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button data-close-modal="subModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 전달사항 등록 모달 -->
+  <div id="memoModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">전달사항 등록</h3>
+        <button data-close-modal="memoModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="memoForm" class="p-5 space-y-3">
+        <input id="memoIdInput" type="hidden" />
+        <input id="memoDateInput" type="date" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <input id="memoAuthorInput" type="text" placeholder="작성자 / 부서" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <textarea id="memoContentInput" rows="4" required placeholder="전달사항 내용" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+        <div class="flex justify-end gap-2 pt-1">
+          <button data-close-modal="memoModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 학생생활지도 등록 모달 (이전 내용 불러오기 포함) -->
+  <div id="guidanceModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">학생생활지도 등록</h3>
+        <button data-close-modal="guidanceModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="guidanceForm" class="p-5 space-y-3">
+        <input id="guidanceIdInput" type="hidden" />
+        <div class="flex items-center justify-between gap-2">
+          <input id="guidanceDateInput" type="date" required class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <button id="btnToggleGuidanceHistory" type="button" class="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold cursor-pointer">이전 내용 불러오기</button>
+        </div>
+        <div id="guidanceHistoryPanel" class="hidden max-h-40 overflow-y-auto p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"></div>
+        <input id="guidanceAuthorInput" type="text" placeholder="작성자 / 부서" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <textarea id="guidanceContentInput" rows="4" required placeholder="학생생활지도 내용을 입력하세요." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+        <div class="flex justify-end gap-2 pt-1">
+          <button data-close-modal="guidanceModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold cursor-pointer">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 교무일지 미리보기 & 링크 공유 모달 -->
+  <div id="copyPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <button id="btnPreviewPrevDate" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer">◀</button>
+          <h3 id="copyPreviewTitle" class="text-sm font-extrabold text-slate-900">교무일지 미리보기</h3>
+          <button id="btnPreviewNextDate" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer">▶</button>
+        </div>
+        <button data-close-modal="copyPreviewModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <textarea id="copyPreviewTextarea" rows="13" class="w-full p-3.5 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 font-sans leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="reportShareUrlInput" type="text" readonly placeholder="링크로 공유 버튼을 눌러 주소를 생성하세요." class="flex-1 min-w-[180px] px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          <button id="btnCreateReportShareLink" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">링크로 공유</button>
+          <button id="btnDownloadReportHtml" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">공유용 HTML 저장</button>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button id="btnCopyPreviewText" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">본문 복사</button>
+        <button data-close-modal="copyPreviewModal" type="button" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold cursor-pointer">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 교육활동지원계획 모달 (인쇄·PDF·한글 ODT 지원) -->
+  <div id="newsletterModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">교육활동지원계획</h3>
+        <button data-close-modal="newsletterModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="newsletterMonthInput" type="month" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <input id="newsletterIssueInput" type="text" placeholder="호수 (예: 제 2026-12호)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <input id="newsletterDeptInput" type="text" placeholder="담당 부서 (예: 교무기획부)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label for="newsletterTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">문서 제목</label>
+          <input id="newsletterTitleInput" type="text" placeholder="비워두면 'YYYY년 M월 교육활동지원계획'으로 자동 표시됩니다." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <textarea id="newsletterGreetingInput" rows="2" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" placeholder="인사말">학부모님 가정에 건강과 행복이 가득하시길 바랍니다. 이번 달 주요 학교 일정을 아래와 같이 안내해 드립니다.</textarea>
+        <!-- 학부모 공지 교육활동 선택 영역 -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-slate-800">학부모 공지 항목 선택</span>
+              <span id="newsletterSelectedCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">0 / 0건 선택</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnNewsletterSelectAll" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer">전체 선택</button>
+              <button id="btnNewsletterDeselectAll" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer">전체 해제</button>
+            </div>
+          </div>
+          <div id="newsletterEventSelectList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+        <div id="newsletterPreviewSheet" class="p-6 rounded-xl border border-slate-300 bg-white text-slate-900 space-y-4"></div>
+        <textarea id="newsletterFooterInput" rows="2" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" placeholder="하단 안내/유의사항">※ 학교 사정에 따라 일부 일정은 변경될 수 있습니다.</textarea>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex flex-wrap justify-end gap-2">
+        <button id="btnPrintNewsletter" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">인쇄 / PDF 저장</button>
+        <button id="btnExportNewsletterOdt" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">한글(ODT) 저장</button>
+        <button id="btnExportNewsletterDoc" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">한글/워드(DOC) 저장</button>
+        <button data-close-modal="newsletterModal" type="button" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold cursor-pointer">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 보결·출장 현황 보드 관리자 팝업 (배경 조작 차단) -->
+  <div id="subBoardPopupModal" class="fixed inset-0 z-[80] hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full h-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">관리자 팝업</span>
+          <h3 class="text-sm font-extrabold text-slate-900">보결 · 출장 현황 보드</h3>
+        </div>
+        <button id="btnCloseSubBoardPopup" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">✕ 닫기</button>
+      </div>
+      <iframe id="subBoardPopupFrame" class="flex-1 w-full border-0 bg-slate-50" title="보결 출장 현황 보드"></iframe>
+    </div>
+  </div>
+
+  <!-- 출장·보결 가져오기 모달 -->
+  <div id="subBoardImportModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">출장 · 보결 가져오기</h3>
+        <button data-close-modal="subBoardImportModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-slate-600">공통 Firebase의 <code>school_sub_events</code> 또는 백업 JSON 파일에서 출장·보결을 가져옵니다.</p>
+        <p id="subBoardImportStatus" class="hidden px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium"></p>
+        <button id="btnFetchSubBoardFirebase" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">공통 Firebase에서 가져오기</button>
+        <button id="btnImportSubBoardJsonTrigger" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">백업 JSON 파일에서 가져오기</button>
+        <input id="subBoardJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 외부 입력 링크 공유 모달 (전달사항 / 출장·보결 공용) -->
+  <div id="shareLinkModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 id="shareLinkModalTitle" class="text-sm font-extrabold text-slate-900">외부 입력 링크</h3>
+        <button data-close-modal="shareLinkModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p id="shareLinkModalDesc" class="text-xs text-slate-600"></p>
+        <input id="shareLinkUrlInput" type="text" readonly class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnCopyShareLinkUrl" type="button" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">링크 복사</button>
+          <button id="btnPreviewShareLink" type="button" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">바로 열기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 월 단위 삭제 모달 -->
+  <div id="monthDeleteModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">월 단위 일과운영 삭제</h3>
+        <button data-close-modal="monthDeleteModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="monthDeleteTargetInput" type="month" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <p class="text-xs text-rose-600">선택한 월의 일과운영 데이터가 모두 삭제됩니다.</p>
+        <div class="flex justify-end gap-2">
+          <button data-close-modal="monthDeleteModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+          <button id="btnConfirmMonthDelete" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">삭제 실행</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공통 확인 모달 -->
+  <div id="confirmModal" class="fixed inset-0 z-[95] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="p-5 space-y-2">
+        <h3 id="confirmModalTitle" class="text-sm font-extrabold text-slate-900">확인</h3>
+        <p id="confirmModalMessage" class="text-xs text-slate-600"></p>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button data-close-modal="confirmModal" type="button" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold cursor-pointer">취소</button>
+        <button id="btnConfirmModalOk" type="button" class="px-4 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 컨테이너 -->
+  <div id="smartToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none no-print"></div>
+
+  <!-- ==================== 7. 메인 스크립트 ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 공통 Firebase 설정 & 관리자 이메일
+    // =========================================================================
+    const SHARED_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDYKCb0F2Qv_ExYbp8F98c6q1vYg_Li2-Q",
+  authDomain: "school-log-47970.firebaseapp.com",
+  projectId: "school-log-47970",
+  storageBucket: "school-log-47970.firebasestorage.app",
+  messagingSenderId: "698599253795",
+  appId: "1:698599253795:web:6037f7720e47d28746ce96"
+    };
+    const SCHOOL_LOG_FIREBASE_CONFIG = SHARED_FIREBASE_CONFIG;
+    const SUB_BOARD_FIREBASE_CONFIG = SHARED_FIREBASE_CONFIG;
+    // 비밀번호 전용 로그인 시 첫 번째 이메일(ADMIN_EMAILS[0])을 자동으로 사용합니다.
+    const ADMIN_EMAILS = ['admin@wirim-p.gne.go.kr'];
+
+    const STORAGE_KEY = 'smart_school_log_data_v2';
+    const ADMIN_PW_KEY = 'smart_school_log_admin_pw_v2';
+    const SESSION_UNLOCK_KEY = 'smart_school_log_unlocked_v2';
+    const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+    const state = {
+      selectedDate: formatDate(new Date()),
+      viewMode: 'day',
+      categoryFilter: '전체',
+      searchQuery: '',
+      events: [],
+      trips: [],
+      subs: [],
+      memos: [],
+      guidances: [],
+      subBoardEvents: [],
+      newsletterExcludedIds: [],
+      isAdmin: false
+    };
+
+    let activeShareLinkType = 'memo';
+    let confirmCallback = null;
+    let firebaseRuntime = null;
+    let cloudUnsubscribers = [];
+    let cloudReady = false;
+
+    // =========================================================================
+    // 2. 공통 유틸리티 (날짜 / 저장소 / 이스케이프 / 토스트 / 모달 / 복사)
+    // =========================================================================
+    function formatDate(dateObj) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function parseDate(dateStr) {
+      const p = String(dateStr || '').split('-').map(Number);
+      if (p.length !== 3 || p.some(Number.isNaN)) {
+        const n = new Date();
+        return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+      }
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+    function addDays(dateStr, diff) {
+      const d = parseDate(dateStr);
+      d.setDate(d.getDate() + diff);
+      return formatDate(d);
+    }
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function safeGetStorage(storage, key, fallback = '') {
+      try {
+        const v = storage.getItem(key);
+        return v === null ? fallback : v;
+      } catch (_) { return fallback; }
+    }
+    function safeSetStorage(storage, key, value) {
+      try { storage.setItem(key, value); } catch (_) {}
+    }
+    function showToast(message, tone = 'info') {
+      const container = document.getElementById('smartToastContainer');
+      if (!container) return;
+      const toneCls = tone === 'success' ? 'bg-emerald-600' : (tone === 'warning' ? 'bg-amber-500' : (tone === 'error' ? 'bg-rose-600' : 'bg-slate-900'));
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2 rounded-xl shadow-lg text-white text-xs font-bold transition-opacity duration-200 ${toneCls}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      confirmCallback = onOk;
+      openModal('confirmModal');
+    }
+    function copyTextFallback(text, successMsg = '복사되었습니다.') {
+      const ta = document.createElement('textarea');
+      ta.value = String(text ?? '');
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      try {
+        ta.select();
+        const ok = document.execCommand('copy');
+        showToast(ok ? successMsg : '복사에 실패했습니다.', ok ? 'success' : 'warning');
+      } catch (_) {
+        showToast('복사에 실패했습니다.', 'warning');
+      } finally {
+        ta.remove();
+      }
+    }
+    function encodeBase64Url(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function decodeBase64Url(b64) {
+      const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = norm + '='.repeat((4 - norm.length % 4) % 4);
+      const bin = atob(pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+    function maskNameForViewer(name) {
+      const s = String(name || '').trim();
+      if (!s || state.isAdmin) return s;
+      return s.split(/\s+/).map(p => (p.length <= 1 ? p : (p.length === 2 ? p[0] + '*' : p[0] + '*' + p.slice(2)))).join(' ');
+    }
+    function isSandboxPreview() {
+      try {
+        if (window.self !== window.top) return true;
+        return location.href.startsWith('blob:') || location.href.startsWith('about:');
+      } catch (_) { return true; }
+    }
+
+    // =========================================================================
+    // 3. 로컬 저장소 & Firestore 실시간 동기화
+    // =========================================================================
+    function updateCloudSyncBadge(status, label) {
+      const dot = document.getElementById('cloudSyncDot');
+      const text = document.getElementById('cloudSyncText');
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!dot || !text || !badge) return;
+      if (status === 'synced') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold';
+      } else if (status === 'syncing') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold';
+      } else if (status === 'error') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold';
+      }
+      text.textContent = label;
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = safeGetStorage(localStorage, STORAGE_KEY, '');
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        state.events = Array.isArray(p.events) ? p.events : [];
+        state.trips = Array.isArray(p.trips) ? p.trips : [];
+        state.subs = Array.isArray(p.subs) ? p.subs : [];
+        state.memos = Array.isArray(p.memos) ? p.memos : [];
+        state.guidances = Array.isArray(p.guidances) ? p.guidances : [];
+        state.subBoardEvents = Array.isArray(p.subBoardEvents) ? p.subBoardEvents : [];
+      } catch (_) {}
+    }
+
+    function saveLocalData() {
+      safeSetStorage(localStorage, STORAGE_KEY, JSON.stringify({
+        events: state.events,
+        trips: state.trips,
+        subs: state.subs,
+        memos: state.memos,
+        guidances: state.guidances,
+        subBoardEvents: state.subBoardEvents
+      }));
+    }
+
+    // 관리자 전용 데이터(일과운영, 출장, 보결, 학생생활지도)를 Firestore에 저장
+    async function saveCoreStateToCloud() {
+      saveLocalData();
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG) || !state.isAdmin) return;
+      try {
+        updateCloudSyncBadge('syncing', '저장 중...');
+        const cloud = await loadSchoolLogFirebase();
+        const { doc, setDoc } = cloud.modules.fsMod;
+        const ref = doc(cloud.db, 'artifacts', SCHOOL_LOG_FIREBASE_CONFIG.projectId, 'public', 'data', 'school_log_state', 'main');
+        await setDoc(ref, {
+          events: state.events,
+          trips: state.trips,
+          subs: state.subs,
+          guidances: state.guidances,
+          updatedAt: Date.now()
+        }, { merge: true });
+        updateCloudSyncBadge('synced', '실시간 동기화');
+      } catch (err) {
+        console.error('Firestore 핵심 데이터 저장 오류:', err);
+        updateCloudSyncBadge('error', '동기화 오류');
+        showToast('클라우드 저장에 실패했습니다. 보안 규칙을 확인해 주세요.', 'error');
+      }
+    }
+
+    // 전달사항 개별 저장 (관리자 및 외부 입력 링크 공용)
+    async function saveMemoToCloud(memo) {
+      saveLocalData();
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) return;
+      try {
+        updateCloudSyncBadge('syncing', '저장 중...');
+        const cloud = await loadSchoolLogFirebase();
+        const { doc, setDoc } = cloud.modules.fsMod;
+        const ref = doc(cloud.db, 'artifacts', SCHOOL_LOG_FIREBASE_CONFIG.projectId, 'public', 'data', 'school_log_memos', memo.id);
+        await setDoc(ref, { ...memo, updatedAt: Date.now() });
+        updateCloudSyncBadge('synced', '실시간 동기화');
+      } catch (err) {
+        console.error('전달사항 Firestore 저장 오류:', err);
+        updateCloudSyncBadge('error', '동기화 오류');
+        showToast('전달사항 클라우드 저장에 실패했습니다.', 'error');
+      }
+    }
+
+    // 전달사항 삭제 (관리자 전용)
+    async function deleteMemoFromCloud(memoId) {
+      saveLocalData();
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG) || !state.isAdmin) return;
+      try {
+        updateCloudSyncBadge('syncing', '삭제 중...');
+        const cloud = await loadSchoolLogFirebase();
+        const { doc, deleteDoc } = cloud.modules.fsMod;
+        const ref = doc(cloud.db, 'artifacts', SCHOOL_LOG_FIREBASE_CONFIG.projectId, 'public', 'data', 'school_log_memos', memoId);
+        await deleteDoc(ref);
+        updateCloudSyncBadge('synced', '실시간 동기화');
+      } catch (err) {
+        console.error('전달사항 Firestore 삭제 오류:', err);
+        updateCloudSyncBadge('error', '동기화 오류');
+      }
+    }
+
+    // 출장·보결 현황 보드 변경 사항을 Firestore에 반영
+    async function syncSubBoardEventsToCloud(prevEvents, nextEvents) {
+      saveLocalData();
+      if (!isFirebaseConfigured(SUB_BOARD_FIREBASE_CONFIG)) return;
+      try {
+        updateCloudSyncBadge('syncing', '보결 동기화...');
+        const cloud = await loadSchoolLogFirebase();
+        const { doc, setDoc, deleteDoc } = cloud.modules.fsMod;
+        const colPath = ['artifacts', SUB_BOARD_FIREBASE_CONFIG.projectId, 'public', 'data', 'school_sub_events'];
+        const prevMap = new Map((prevEvents || []).map(ev => [ev.id, ev]));
+        const nextMap = new Map((nextEvents || []).map(ev => [ev.id, ev]));
+
+        // 추가·수정된 항목만 저장
+        for (const [id, ev] of nextMap.entries()) {
+          const prev = prevMap.get(id);
+          if (!prev || JSON.stringify(prev) !== JSON.stringify(ev)) {
+            await setDoc(doc(cloud.db, ...colPath, id), { ...ev, updatedAt: Date.now() });
+          }
+        }
+        // 삭제된 항목은 관리자일 때 삭제
+        if (state.isAdmin) {
+          for (const id of prevMap.keys()) {
+            if (!nextMap.has(id)) {
+              await deleteDoc(doc(cloud.db, ...colPath, id));
+            }
+          }
+        }
+        updateCloudSyncBadge('synced', '실시간 동기화');
+      } catch (err) {
+        console.error('출장·보결 Firestore 동기화 오류:', err);
+        updateCloudSyncBadge('error', '동기화 오류');
+      }
+    }
+
+    // 백업 복구 시 전체 데이터를 Firestore에 업로드
+    async function pushAllDataToCloud() {
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG) || !state.isAdmin) return;
+      await saveCoreStateToCloud();
+      for (const m of state.memos) {
+        await saveMemoToCloud(m);
+      }
+      await syncSubBoardEventsToCloud([], state.subBoardEvents);
+    }
+
+    function stopCloudSync() {
+      cloudUnsubscribers.forEach(fn => { try { fn(); } catch (_) {} });
+      cloudUnsubscribers = [];
+      cloudReady = false;
+    }
+
+    async function startCloudSync() {
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
+        updateCloudSyncBadge('local', '기기 저장');
+        return;
+      }
+      if (cloudReady) return;
+      try {
+        updateCloudSyncBadge('syncing', '연결 중...');
+        const cloud = await loadSchoolLogFirebase();
+        const { doc, collection, onSnapshot } = cloud.modules.fsMod;
+        const pid = SCHOOL_LOG_FIREBASE_CONFIG.projectId;
+
+        // 1) 핵심 교무일지 데이터 실시간 수신
+        const unsubCore = onSnapshot(
+          doc(cloud.db, 'artifacts', pid, 'public', 'data', 'school_log_state', 'main'),
+          snap => {
+            if (snap.exists()) {
+              const data = snap.data() || {};
+              state.events = Array.isArray(data.events) ? data.events : [];
+              state.trips = Array.isArray(data.trips) ? data.trips : [];
+              state.subs = Array.isArray(data.subs) ? data.subs : [];
+              state.guidances = Array.isArray(data.guidances) ? data.guidances : [];
+              saveLocalData();
+              renderAll();
+            }
+            updateCloudSyncBadge('synced', '실시간 동기화');
+          },
+          err => {
+            console.error('school_log_state 수신 오류:', err);
+            updateCloudSyncBadge('error', '수신 오류');
+          }
+        );
+
+        // 2) 전달사항 실시간 수신
+        const unsubMemos = onSnapshot(
+          collection(cloud.db, 'artifacts', pid, 'public', 'data', 'school_log_memos'),
+          snap => {
+            const list = [];
+            snap.forEach(d => list.push({ ...d.data(), id: d.id }));
+            list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+            state.memos = list;
+            saveLocalData();
+            renderAll();
+          },
+          err => console.error('school_log_memos 수신 오류:', err)
+        );
+
+        // 3) 출장·보결 현황 보드 실시간 수신
+        const unsubSubBoard = onSnapshot(
+          collection(cloud.db, 'artifacts', pid, 'public', 'data', 'school_sub_events'),
+          snap => {
+            const list = [];
+            snap.forEach(d => list.push({ ...d.data(), id: d.id }));
+            state.subBoardEvents = list;
+            saveLocalData();
+            const popupFrame = document.getElementById('subBoardPopupFrame');
+            const guestFrame = document.getElementById('subBoardGuestFrame');
+            const msg = { type: 'PARENT_SUB_BOARD_UPDATE', events: list };
+            try { popupFrame?.contentWindow?.postMessage(msg, '*'); } catch (_) {}
+            try { guestFrame?.contentWindow?.postMessage(msg, '*'); } catch (_) {}
+          },
+          err => console.error('school_sub_events 수신 오류:', err)
+        );
+
+        cloudUnsubscribers = [unsubCore, unsubMemos, unsubSubBoard];
+        cloudReady = true;
+      } catch (err) {
+        console.error('Firestore 실시간 연결 실패:', err);
+        updateCloudSyncBadge('error', '연결 실패');
+      }
+    }
+
+    function seedDemoDataIfEmpty() {
+      if (state.events.length || state.trips.length || state.memos.length) return;
+      const today = formatDate(new Date());
+      state.events = [
+        { id: uid('ev'), date: today, category: '교육활동', title: '현장체험학습 안전교육', time: '1교시', manager: '생활안전부', grades: ['전교생'], note: '각 학급 방송 시청' },
+        { id: uid('ev'), date: today, category: '교무행정', title: '학년부장 협의회', time: '15:20', manager: '교무기획부', grades: [], note: '교무실 회의탁자' }
+      ];
+      state.trips = [
+        { id: uid('tr'), date: today, type: '출장', name: '김민수', time: '오후', reason: '교육지원청 업무 협의' }
+      ];
+      state.subs = [
+        { id: uid('sb'), date: today, period: '5교시', teacher: '박지은', target: '3학년 김민수', note: '국어' }
+      ];
+      state.memos = [
+        { id: uid('mm'), date: today, author: '교무부', content: '오후 3시까지 출장 복명서 제출 부탁드립니다.', isGuest: false }
+      ];
+      state.guidances = [
+        { id: uid('gd'), date: today, author: '생활부', content: '복도 우측 통행 및 실내 정숙 지도 강화' }
+      ];
+      if (!state.subBoardEvents.length) {
+        state.subBoardEvents = [
+          { id: 'sample_1', dept: '3', name: '김민수', type: '출장', startDate: today, endDate: today, time: '오후', reason: '교육지원청 협의회', needsSub: true, subPeriods: [5, 6], subs: { '5': '박지은' } }
+        ];
+      }
+      saveLocalData();
+    }
+
+    // =========================================================================
+    // 4. Firebase 인증 연동 & 관리자 권한 관리 (비밀번호 전용 로그인)
+    // =========================================================================
+    function isFirebaseConfigured(cfg) {
+      return Boolean(cfg && cfg.apiKey && !String(cfg.apiKey).startsWith('YOUR_') && cfg.projectId && !String(cfg.projectId).startsWith('YOUR_'));
+    }
+    function isAdminEmail(email) {
+      const normalized = String(email || '').trim().toLowerCase();
+      return ADMIN_EMAILS.map(e => e.toLowerCase()).includes(normalized);
+    }
+    async function loadSchoolLogFirebase() {
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) return null;
+      if (firebaseRuntime) return firebaseRuntime;
+      const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+      const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+      const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+      const app = appMod.initializeApp(SCHOOL_LOG_FIREBASE_CONFIG);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app);
+      firebaseRuntime = { app, auth, db, user: null, modules: { appMod, authMod, fsMod } };
+      return firebaseRuntime;
+    }
+    function setupAuthGateUI() {
+      const useFb = isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG);
+      const hasLocalPw = Boolean(safeGetStorage(localStorage, ADMIN_PW_KEY, ''));
+      // 비밀번호 전용 관리자 로그인 정책: Google 버튼과 이메일 입력칸은 항상 숨김
+      document.getElementById('btnGoogleLogin').classList.add('hidden');
+      document.getElementById('authEmailGroup').classList.add('hidden');
+      document.getElementById('authPasswordConfirmGroup').classList.toggle('hidden', useFb || hasLocalPw);
+      document.getElementById('authGatePasswordLabel').textContent = useFb ? '관리자 비밀번호' : (hasLocalPw ? '관리자 비밀번호' : '최초 관리자 비밀번호 설정');
+      document.getElementById('authGateSubmitBtn').textContent = useFb ? '관리자 로그인' : (hasLocalPw ? '잠금 해제' : '비밀번호 설정 후 시작');
+      document.getElementById('btnSandboxDemoEnter').classList.toggle('hidden', !isSandboxPreview());
+    }
+    function showAuthError(msg) {
+      const el = document.getElementById('authGateError');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    async function handleGoogleLogin() {
+      if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
+        showAuthError('Firebase 설정이 입력되지 않았습니다.');
+        return;
+      }
+      try {
+        const cloud = await loadSchoolLogFirebase();
+        const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = cloud.modules.authMod;
+        const provider = new GoogleAuthProvider();
+        try {
+          const res = await signInWithPopup(cloud.auth, provider);
+          const isAdm = isAdminEmail(res.user?.email);
+          enterAppShell(isAdm);
+          showToast(isAdm ? '관리자 계정으로 로그인했습니다.' : '일반 열람 모드로 로그인했습니다.', 'success');
+        } catch (popErr) {
+          if (popErr?.code === 'auth/popup-blocked') {
+            await signInWithRedirect(cloud.auth, provider);
+          } else {
+            throw popErr;
+          }
+        }
+      } catch (err) {
+        console.error('Google 로그인 오류:', err);
+        showAuthError('Google 로그인에 실패했습니다. 승인된 도메인 및 설정을 확인해 주세요.');
+      }
+    }
+    async function handleAuthGateSubmit(e) {
+      e.preventDefault();
+      const pw = document.getElementById('authGatePassword').value;
+      const errEl = document.getElementById('authGateError');
+      errEl.classList.add('hidden');
+
+      if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
+        const adminEmail = ADMIN_EMAILS[0];
+        if (!adminEmail || !pw) { showAuthError('비밀번호를 입력해 주세요.'); return; }
+        try {
+          const cloud = await loadSchoolLogFirebase();
+          const { signInWithEmailAndPassword } = cloud.modules.authMod;
+          const res = await signInWithEmailAndPassword(cloud.auth, adminEmail, pw);
+          const isAdm = isAdminEmail(res.user?.email);
+          document.getElementById('authGatePassword').value = '';
+          enterAppShell(isAdm);
+          showToast(isAdm ? '관리자 계정으로 로그인했습니다.' : '일반 열람 모드로 로그인했습니다.', 'success');
+        } catch (_) {
+          showAuthError('관리자 비밀번호가 올바르지 않습니다.');
+        }
+        return;
+      }
+
+      const savedPw = safeGetStorage(localStorage, ADMIN_PW_KEY, '');
+      if (!savedPw) {
+        const confirmPw = document.getElementById('authGatePasswordConfirm').value;
+        if (pw.length < 4) { showAuthError('비밀번호는 4자 이상 입력해 주세요.'); return; }
+        if (pw !== confirmPw) { showAuthError('비밀번호 확인이 일치하지 않습니다.'); return; }
+        safeSetStorage(localStorage, ADMIN_PW_KEY, pw);
+        safeSetStorage(sessionStorage, SESSION_UNLOCK_KEY, '1');
+        enterAppShell(true);
+        showToast('관리자 비밀번호가 설정되었습니다.', 'success');
+      } else {
+        if (pw !== savedPw) { showAuthError('비밀번호가 일치하지 않습니다.'); return; }
+        safeSetStorage(sessionStorage, SESSION_UNLOCK_KEY, '1');
+        enterAppShell(true);
+        showToast('관리자 모드로 잠금이 해제되었습니다.', 'success');
+      }
+    }
+    async function handleLogout() {
+      safeSetStorage(sessionStorage, SESSION_UNLOCK_KEY, '0');
+      if (firebaseRuntime && isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
+        try { await firebaseRuntime.modules.authMod.signOut(firebaseRuntime.auth); } catch (_) {}
+      }
+      enterAppShell(false);
+      showToast('로그아웃되어 일반 열람 모드로 전환되었습니다.', 'info');
+    }
+    function requireAdmin(actionName = '이 기능') {
+      if (state.isAdmin) return true;
+      showToast(`${actionName}은(는) 관리자 계정에서만 사용할 수 있습니다.`, 'warning');
+      return false;
+    }
+    function enterAppShell(adminFlag) {
+      state.isAdmin = Boolean(adminFlag);
+      loadLocalData();
+      closeModal('authGateOverlay');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      const adminBtnIds = [
+        'btnAddEventCard', 'btnAddTrip', 'btnAddSub',
+        'btnAddMemo', 'btnAddGuidance', 'btnOpenSubBoardImport',
+        'btnOpenSubBoardPopup', 'adminToolsCard', 'btnLogout', 'btnMobileFab'
+      ];
+      adminBtnIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !state.isAdmin);
+      });
+      document.getElementById('btnAdminLoginHeader').classList.toggle('hidden', state.isAdmin);
+      document.getElementById('adminToolsLockBadge').textContent = state.isAdmin ? '관리자 활성' : '🔒 관리자 전용';
+      document.getElementById('dataModeText').textContent = state.isAdmin ? '관리자 모드' : '일반 열람 모드 (잠금)';
+      document.getElementById('dataModeDot').className = `w-1.5 h-1.5 rounded-full ${state.isAdmin ? 'bg-emerald-500' : 'bg-slate-400'}`;
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. 메인 화면 렌더링 (일간 / 주간 / 월간)
+    // =========================================================================
+    function matchesSearch(text) {
+      const q = state.searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return String(text || '').toLowerCase().includes(q);
+    }
+    function getDateEvents(dateStr) {
+      return state.events.filter(ev => {
+        if (ev.date !== dateStr) return false;
+        if (state.categoryFilter !== '전체' && ev.category !== state.categoryFilter) return false;
+        return matchesSearch(`${ev.title} ${ev.manager} ${ev.note} ${(ev.grades || []).join(' ')}`);
+      });
+    }
+    function renderAll() {
+      const d = parseDate(state.selectedDate);
+      let label = '';
+      if (state.viewMode === 'day') label = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${WEEKDAYS_KO[d.getDay()]})`;
+      else if (state.viewMode === 'week') {
+        const sun = addDays(state.selectedDate, -d.getDay());
+        label = `${sun.slice(5)} ~ ${addDays(sun, 6).slice(5)}`;
+      } else label = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+      document.getElementById('btnCurrentDateLabel').textContent = label;
+
+      document.querySelectorAll('.view-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.view === state.viewMode
+          ? 'view-tab-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm cursor-pointer'
+          : 'view-tab-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer';
+      });
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+        btn.className = btn.dataset.cat === state.categoryFilter
+          ? 'cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white cursor-pointer'
+          : 'cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer';
+      });
+
+      document.getElementById('dayViewSection').classList.toggle('hidden', state.viewMode !== 'day');
+      document.getElementById('weekViewSection').classList.toggle('hidden', state.viewMode !== 'week');
+      document.getElementById('monthViewSection').classList.toggle('hidden', state.viewMode !== 'month');
+
+      const ym = state.selectedDate.slice(0, 7);
+      const monthCount = state.events.filter(ev => String(ev.date || '').startsWith(ym)).length;
+      document.getElementById('newsletterSummaryBadge').textContent = `${ym} · ${monthCount}건`;
+
+      if (state.viewMode === 'day') renderDayView();
+      else if (state.viewMode === 'week') renderWeekView();
+      else renderMonthView();
+    }
+    function renderDayView() {
+      const evs = getDateEvents(state.selectedDate);
+      document.getElementById('dayEventCountBadge').textContent = `${evs.length}건`;
+      document.getElementById('eventListContainer').innerHTML = evs.length === 0
+        ? '<div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">등록된 일과운영이 없습니다.</div>'
+        : evs.map(ev => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">${escapeHtml(ev.category)}</span>
+                <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(ev.title)}</span>
+                ${ev.time ? `<span class="text-[11px] text-slate-500">· ${escapeHtml(ev.time)}</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500">
+                ${(ev.grades || []).length ? `대상: ${escapeHtml(ev.grades.join(', '))} ` : ''}
+                ${ev.manager ? `담당: ${escapeHtml(ev.manager)} ` : ''}
+                ${ev.note ? `· ${escapeHtml(ev.note)}` : ''}
+              </div>
+            </div>
+            ${state.isAdmin ? `<div class="flex items-center gap-1 shrink-0"><button type="button" data-edit-event="${escapeHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold cursor-pointer">수정</button><button type="button" data-delete-event="${escapeHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-bold cursor-pointer">삭제</button></div>` : ''}
+          </div>`).join('');
+
+      const trips = state.trips.filter(t => t.date === state.selectedDate && matchesSearch(`${t.name} ${t.type} ${t.reason}`));
+      document.getElementById('tripListContainer').innerHTML = trips.length === 0
+        ? '<div class="text-[11px] text-slate-400 text-center py-2">등록된 내역 없음</div>'
+        : trips.map(t => `
+          <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0"><strong>${escapeHtml(maskNameForViewer(t.name))}</strong> <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">${escapeHtml(t.type)}</span> ${t.time ? `<span class="text-slate-500">${escapeHtml(t.time)}</span>` : ''} ${t.reason ? `<span class="text-slate-400">(${escapeHtml(t.reason)})</span>` : ''}</div>
+            ${state.isAdmin ? `<button type="button" data-delete-trip="${escapeHtml(t.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
+          </div>`).join('');
+
+      const subs = state.subs.filter(s => s.date === state.selectedDate && matchesSearch(`${s.teacher} ${s.target} ${s.period} ${s.note}`));
+      document.getElementById('subListContainer').innerHTML = subs.length === 0
+        ? '<div class="text-[11px] text-slate-400 text-center py-2">등록된 내역 없음</div>'
+        : subs.map(s => `
+          <div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0"><span class="font-bold text-sky-700">${escapeHtml(s.period)}</span> <strong>${escapeHtml(maskNameForViewer(s.teacher))}</strong> ${s.target ? `<span class="text-slate-500">← ${escapeHtml(maskNameForViewer(s.target))}</span>` : ''} ${s.note ? `<span class="text-slate-400">(${escapeHtml(s.note)})</span>` : ''}</div>
+            ${state.isAdmin ? `<button type="button" data-delete-sub="${escapeHtml(s.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
+          </div>`).join('');
+
+      const memos = state.memos.filter(m => m.date === state.selectedDate && matchesSearch(`${m.author} ${m.content}`));
+      document.getElementById('dayMemoCountBadge').textContent = `${memos.length}건`;
+      document.getElementById('memoListContainer').innerHTML = memos.length === 0
+        ? '<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">전달사항이 없습니다.</div>'
+        : memos.map(m => `
+          <div class="p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/70 flex items-start justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              ${m.author ? `<div class="text-[10px] font-bold text-amber-800 mb-0.5">${escapeHtml(m.author)}${m.isGuest ? ' (외부)' : ''}</div>` : ''}
+              <div class="text-slate-800 whitespace-pre-line">${escapeHtml(m.content)}</div>
+            </div>
+            ${state.isAdmin ? `<button type="button" data-delete-memo="${escapeHtml(m.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
+          </div>`).join('');
+
+      const gds = state.guidances.filter(g => g.date === state.selectedDate && matchesSearch(`${g.author} ${g.content}`));
+      document.getElementById('dayGuidanceCountBadge').textContent = `${gds.length}건`;
+      document.getElementById('guidanceListContainer').innerHTML = gds.length === 0
+        ? '<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">학생생활지도 내용이 없습니다.</div>'
+        : gds.map(g => `
+          <div class="p-2.5 rounded-xl bg-violet-50/50 border border-violet-200/70 flex items-start justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              ${g.author ? `<div class="text-[10px] font-bold text-violet-800 mb-0.5">${escapeHtml(g.author)}</div>` : ''}
+              <div class="text-slate-800 whitespace-pre-line">${escapeHtml(g.content)}</div>
+            </div>
+            ${state.isAdmin ? `<button type="button" data-delete-guidance="${escapeHtml(g.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
+          </div>`).join('');
+    }
+    function renderWeekView() {
+      const d = parseDate(state.selectedDate);
+      const sun = addDays(state.selectedDate, -d.getDay());
+      document.getElementById('weekGridContainer').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
+        const ds = addDays(sun, i);
+        const dt = parseDate(ds);
+        const dow = dt.getDay();
+        const evs = getDateEvents(ds);
+        const isSelected = ds === state.selectedDate;
+        const dayColorCls = isSelected ? 'text-indigo-700' : (dow === 6 ? 'text-blue-600' : (dow === 0 ? 'text-rose-600' : 'text-slate-800'));
+        return `<div data-pick-date="${ds}" class="p-3 rounded-xl border ${isSelected ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-slate-50'} hover:bg-indigo-50/50 cursor-pointer flex flex-col sm:flex-row sm:items-start gap-2.5 transition">
+          <div class="sm:w-28 shrink-0 flex items-center justify-between sm:justify-start gap-2">
+            <span class="text-xs sm:text-sm font-extrabold ${dayColorCls}">${dt.getMonth() + 1}/${dt.getDate()}(${WEEKDAYS_KO[dow]})</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-500">${evs.length}건</span>
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            ${evs.length === 0
+              ? '<div class="text-[11px] text-slate-400 py-0.5">등록된 일과운영이 없습니다.</div>'
+              : evs.map(ev => `<div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 flex flex-wrap items-center gap-1.5 text-xs">
+                  <span class="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${escapeHtml(ev.category)}</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(ev.title)}</span>
+                  ${ev.time ? `<span class="text-[11px] text-slate-500">· ${escapeHtml(ev.time)}</span>` : ''}
+                  ${ev.manager ? `<span class="text-[11px] text-slate-400 ml-auto">${escapeHtml(ev.manager)}</span>` : ''}
+                </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function renderMonthView() {
+      const d = parseDate(state.selectedDate);
+      const y = d.getFullYear(), m = d.getMonth();
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const total = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+      let cells = '';
+      for (let i = 0; i < total; i++) {
+        const cur = new Date(y, m, 1 - firstDow + i);
+        const ds = formatDate(cur);
+        const inM = cur.getMonth() === m;
+        const evs = inM ? getDateEvents(ds) : [];
+        if (i % 7 === 0) cells += '<tr>';
+        cells += `<td data-pick-date="${ds}" class="align-top p-1.5 border border-slate-200 min-w-[90px] h-20 cursor-pointer ${inM ? 'bg-white hover:bg-indigo-50/30' : 'bg-slate-50 text-slate-300'}">
+          <div class="text-[11px] font-bold">${cur.getDate()}</div>
+          ${evs.slice(0, 2).map(ev => `<div class="mt-0.5 px-1 py-0.5 rounded bg-indigo-50 text-indigo-800 text-[10px] truncate">${escapeHtml(ev.title)}</div>`).join('')}
+          ${evs.length > 2 ? `<div class="text-[9px] text-indigo-600 font-bold">+${evs.length - 2}건</div>` : ''}
+        </td>`;
+        if (i % 7 === 6) cells += '</tr>';
+      }
+      document.getElementById('monthGridContainer').innerHTML = `<table class="w-full border-collapse text-left"><thead><tr>${WEEKDAYS_KO.map(w => `<th class="p-1.5 text-center text-xs font-bold bg-slate-50 border border-slate-200">${w}</th>`).join('')}</tr></thead><tbody>${cells}</tbody></table>`;
+    }
+
+    // =========================================================================
+    // 6. 교무일지 텍스트 생성 / 미리보기 / 링크 공유 / 교육활동지원계획
+    // =========================================================================
+    function buildDailyReportText(dateStr) {
+      const d = parseDate(dateStr);
+      const header = `[${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS_KO[d.getDay()]}) 교무일지]`;
+      const evs = state.events.filter(e => e.date === dateStr);
+      const trips = state.trips.filter(t => t.date === dateStr);
+      const subs = state.subs.filter(s => s.date === dateStr);
+      const memos = state.memos.filter(m => m.date === dateStr);
+      const gds = state.guidances.filter(g => g.date === dateStr);
+      const lines = [header, '', '1. 일과운영'];
+      lines.push(...(evs.length ? evs.map(e => `- ${e.title}${e.time ? ` (${e.time})` : ''}${e.manager ? ` [${e.manager}]` : ''}`) : ['- 없음']));
+      lines.push('', '2. 출장·연수');
+      lines.push(...(trips.length ? trips.map(t => `- ${maskNameForViewer(t.name)} (${t.type}${t.time ? `, ${t.time}` : ''})${t.reason ? `: ${t.reason}` : ''}`) : ['- 없음']));
+      lines.push('', '3. 보결');
+      lines.push(...(subs.length ? subs.map(s => `- ${s.period} ${maskNameForViewer(s.teacher)}${s.target ? ` (원담당: ${maskNameForViewer(s.target)})` : ''}`) : ['- 없음']));
+      lines.push('', '4. 전달사항');
+      lines.push(...(memos.length ? memos.map(m => `- ${m.author ? `[${m.author}] ` : ''}${m.content}`) : ['- 없음']));
+      lines.push('', '5. 학생생활지도');
+      lines.push(...(gds.length ? gds.map(g => `- ${g.author ? `[${g.author}] ` : ''}${g.content}`) : ['- 없음']));
+      return lines.join('\n');
+    }
+    function openCopyPreviewModal() {
+      document.getElementById('copyPreviewTitle').textContent = `${state.selectedDate} 교무일지 미리보기`;
+      document.getElementById('copyPreviewTextarea').value = buildDailyReportText(state.selectedDate);
+      document.getElementById('reportShareUrlInput').value = '';
+      openModal('copyPreviewModal');
+    }
+    function createReportShareLink() {
+      try {
+        const payload = JSON.stringify({ date: state.selectedDate, text: document.getElementById('copyPreviewTextarea').value });
+        const base = location.href.startsWith('http') ? location.href.split('#')[0] : 'https://example.github.io/school-log/';
+        const url = `${base}#reportData=${encodeBase64Url(payload)}`;
+        document.getElementById('reportShareUrlInput').value = url;
+        copyTextFallback(url, '공유 링크가 생성·복사되었습니다.');
+      } catch (_) {
+        showToast('공유 링크 생성 중 오류가 발생했습니다.', 'error');
+      }
+    }
+    function downloadReportHtml() {
+      const title = `${state.selectedDate} 교무일지`;
+      const text = escapeHtml(document.getElementById('copyPreviewTextarea').value);
+      const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title><style>body{font-family:'Noto Sans KR',sans-serif;max-width:760px;margin:24px auto;padding:20px;line-height:1.7;white-space:pre-line;}</style></head><body><h2>${escapeHtml(title)}</h2><div>${text}</div></body></html>`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      a.download = `교무일지_${state.selectedDate}.html`;
+      a.click();
+      showToast('공유용 HTML 파일을 저장했습니다.', 'success');
+    }
+    function getNewsletterMonthEvents() {
+      const ym = document.getElementById('newsletterMonthInput').value || state.selectedDate.slice(0, 7);
+      return state.events.filter(ev => String(ev.date || '').startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date));
+    }
+    function getSelectedNewsletterEvents() {
+      const excluded = new Set(state.newsletterExcludedIds || []);
+      return getNewsletterMonthEvents().filter(ev => !excluded.has(ev.id));
+    }
+    function renderNewsletterSelectionList() {
+      const listEl = document.getElementById('newsletterEventSelectList');
+      const badgeEl = document.getElementById('newsletterSelectedCountBadge');
+      if (!listEl || !badgeEl) return;
+      const allRows = getNewsletterMonthEvents();
+      const excluded = new Set(state.newsletterExcludedIds || []);
+      const selectedCount = allRows.filter(ev => !excluded.has(ev.id)).length;
+      badgeEl.textContent = `${selectedCount} / ${allRows.length}건 선택`;
+      if (!allRows.length) {
+        listEl.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">해당 월에 등록된 교육활동이 없습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = allRows.map(ev => {
+        const d = parseDate(ev.date);
+        const dayTxt = `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS_KO[d.getDay()]})`;
+        const checked = !excluded.has(ev.id);
+        return `
+          <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-xs cursor-pointer">
+            <input type="checkbox" class="newsletter-event-chk rounded border-slate-300 text-emerald-600" data-ev-id="${escapeHtml(ev.id)}" ${checked ? 'checked' : ''} />
+            <span class="text-[11px] font-bold text-slate-500 shrink-0">${escapeHtml(dayTxt)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${escapeHtml(ev.category || '기타')}</span>
+            <span class="font-semibold text-slate-800 truncate">${escapeHtml(ev.title)}</span>
+            ${ev.grades?.length ? `<span class="text-[10px] text-slate-400 ml-auto shrink-0">${escapeHtml(ev.grades.join(','))}</span>` : ''}
+          </label>`;
+      }).join('');
+    }
+    function getNewsletterFormData() {
+      const ym = document.getElementById('newsletterMonthInput').value || state.selectedDate.slice(0, 7);
+      const issue = document.getElementById('newsletterIssueInput').value.trim();
+      const dept = document.getElementById('newsletterDeptInput').value.trim();
+      const customTitle = (document.getElementById('newsletterTitleInput')?.value || '').trim();
+      const greeting = document.getElementById('newsletterGreetingInput').value.trim();
+      const footer = document.getElementById('newsletterFooterInput').value.trim();
+      const [yy, mm] = ym.split('-');
+      const docTitle = customTitle || `${yy}년 ${Number(mm)}월 교육활동지원계획`;
+      return { ym, issue, dept, docTitle, greeting, footer };
+    }
+    function renderNewsletterSheet() {
+      renderNewsletterSelectionList();
+      const { issue, dept, docTitle, greeting, footer } = getNewsletterFormData();
+      const rows = getSelectedNewsletterEvents();
+      const trs = rows.length
+        ? rows.map(ev => {
+            const d = parseDate(ev.date);
+            const dayTxt = `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS_KO[d.getDay()]})`;
+            return `<tr><td class="nl-td nl-center">${escapeHtml(dayTxt)}</td><td class="nl-td nl-strong">${escapeHtml(ev.title)}</td><td class="nl-td nl-center">${escapeHtml((ev.grades || []).join(', ') || '전교생')}</td><td class="nl-td">${escapeHtml(ev.note || ev.time || '')}</td></tr>`;
+          }).join('')
+        : '<tr><td colspan="4" class="nl-td nl-center nl-empty">선택된 학부모 공지 일정이 없습니다.</td></tr>';
+      document.getElementById('newsletterPreviewSheet').innerHTML = `
+        <div class="nl-sheet">
+          <div class="nl-meta"><span>${escapeHtml(issue)}</span><span>${escapeHtml(dept)}</span></div>
+          <h2 class="nl-title">${escapeHtml(docTitle)}</h2>
+          <p class="nl-greeting">${escapeHtml(greeting)}</p>
+          <table class="nl-table">
+            <thead>
+              <tr>
+                <th class="nl-th" style="width:88px;">날짜(요일)</th>
+                <th class="nl-th">주요 행사 및 교육활동</th>
+                <th class="nl-th" style="width:100px;">대상</th>
+                <th class="nl-th" style="width:120px;">비고</th>
+              </tr>
+            </thead>
+            <tbody>${trs}</tbody>
+          </table>
+          <p class="nl-footer">${escapeHtml(footer)}</p>
+        </div>`;
+    }
+    function buildNewsletterDocumentHtml() {
+      const { docTitle } = getNewsletterFormData();
+      const sheetHtml = document.getElementById('newsletterPreviewSheet').innerHTML;
+      const docStyles = `
+        @page { size: A4 portrait; margin: 15mm; }
+        body { font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; margin: 0; padding: 16px; background: #fff; }
+        .nl-sheet { width: 100%; max-width: 720px; margin: 0 auto; color: #0f172a; }
+        .nl-meta { display: flex; justify-content: space-between; font-size: 12px; color: #475569; margin-bottom: 12px; min-height: 16px; }
+        .nl-title { font-size: 20px; font-weight: 800; text-align: center; margin: 0 0 16px; padding: 10px 0; border-top: 2px solid #1e293b; border-bottom: 2px solid #1e293b; letter-spacing: -0.02em; }
+        .nl-greeting { font-size: 12.5px; line-height: 1.65; white-space: pre-line; margin: 0 0 16px; color: #1e293b; }
+        .nl-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 16px; font-size: 12px; }
+        .nl-th { background: #f1f5f9; border: 1px solid #94a3b8; padding: 7px 8px; text-align: center; font-weight: 700; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .nl-td { border: 1px solid #94a3b8; padding: 7px 8px; vertical-align: middle; word-break: break-word; color: #0f172a; }
+        .nl-center { text-align: center; }
+        .nl-strong { font-weight: 600; }
+        .nl-empty { padding: 18px 8px; color: #94a3b8; }
+        .nl-footer { font-size: 12px; line-height: 1.6; white-space: pre-line; margin: 0; color: #475569; }
+        @media print { body { padding: 0; } }
+      `;
+      return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8" /><title>${escapeHtml(docTitle)}</title><style>${docStyles}</style></head><body>${sheetHtml}</body></html>`;
+    }
+    function printNewsletter() {
+      renderNewsletterSheet();
+      const html = buildNewsletterDocumentHtml();
+      const w = window.open('', '_blank', 'width=860,height=900');
+      if (!w) {
+        showToast('팝업이 차단되었습니다. 팝업 허용 후 다시 시도해 주세요.', 'warning');
+        return;
+      }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => {
+        try { w.print(); } catch (_) {}
+      }, 250);
+    }
+    function escapeXml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+    function xmlLinesToParagraphs(text, styleName) {
+      const lines = String(text ?? '').split(/\r?\n/);
+      return lines.map(line => `<text:p text:style-name="${styleName}">${escapeXml(line)}</text:p>`).join('');
+    }
+    async function exportNewsletterOdt() {
+      try {
+        const { issue, dept, docTitle, greeting, footer } = getNewsletterFormData();
+        const rows = getSelectedNewsletterEvents();
+        const safeName = docTitle.replace(/[\\/:*?"<>|]/g, '_');
+
+        if (typeof JSZip === 'undefined') {
+          showToast('ODT 생성 라이브러리를 불러오지 못해 잠시 후 다시 시도해 주세요.', 'error');
+          return;
+        }
+
+        const zip = new JSZip();
+        const fixedDate = new Date(Date.UTC(2020, 0, 1, 0, 0, 0));
+        zip.file('mimetype', 'application/vnd.oasis.opendocument.text', {
+          compression: 'STORE',
+          createFolders: false,
+          date: fixedDate
+        });
+
+        const manifestXml = `<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
+  <manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="application/vnd.oasis.opendocument.text"/>
+  <manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="settings.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+</manifest:manifest>`;
+        zip.file('META-INF/manifest.xml', manifestXml, { compression: 'DEFLATE', createFolders: false, date: fixedDate });
+
+        const metaXml = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  office:version="1.2">
+  <office:meta>
+    <dc:title>${escapeXml(docTitle)}</dc:title>
+    <dc:language>ko-KR</dc:language>
+  </office:meta>
+</office:document-meta>`;
+        zip.file('meta.xml', metaXml, { compression: 'DEFLATE', createFolders: false, date: fixedDate });
+
+        const settingsXml = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-settings xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  office:version="1.2">
+  <office:settings/>
+</office:document-settings>`;
+        zip.file('settings.xml', settingsXml, { compression: 'DEFLATE', createFolders: false, date: fixedDate });
+
+        const stylesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+  office:version="1.2">
+  <office:font-face-decls>
+    <style:font-face style:name="맑은 고딕" style:font-family-generic="swiss" style:font-pitch="variable"/>
+  </office:font-face-decls>
+  <office:automatic-styles>
+    <style:page-layout style:name="pm1">
+      <style:page-layout-properties fo:page-width="210mm" fo:page-height="297mm" fo:margin-top="15mm" fo:margin-bottom="15mm" fo:margin-left="15mm" fo:margin-right="15mm"/>
+    </style:page-layout>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="pm1"/>
+  </office:master-styles>
+</office:document-styles>`;
+        zip.file('styles.xml', stylesXml, { compression: 'DEFLATE', createFolders: false, date: fixedDate });
+
+        const tableRowsXml = rows.length
+          ? rows.map(ev => {
+              const d = parseDate(ev.date);
+              const dayTxt = `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS_KO[d.getDay()]})`;
+              const gradeTxt = (ev.grades || []).join(', ') || '전교생';
+              const noteTxt = ev.note || ev.time || '';
+              return `<table:table-row>
+          <table:table-cell table:style-name="CellBody" office:value-type="string"><text:p text:style-name="P_Center">${escapeXml(dayTxt)}</text:p></table:table-cell>
+          <table:table-cell table:style-name="CellBody" office:value-type="string"><text:p text:style-name="P_LeftBold">${escapeXml(ev.title)}</text:p></table:table-cell>
+          <table:table-cell table:style-name="CellBody" office:value-type="string"><text:p text:style-name="P_Center">${escapeXml(gradeTxt)}</text:p></table:table-cell>
+          <table:table-cell table:style-name="CellBody" office:value-type="string"><text:p text:style-name="P_Left">${escapeXml(noteTxt)}</text:p></table:table-cell>
+        </table:table-row>`;
+            }).join('')
+          : `<table:table-row>
+          <table:table-cell table:style-name="CellBody" table:number-columns-spanned="4" office:value-type="string"><text:p text:style-name="P_Empty">선택된 학부모 공지 일정이 없습니다.</text:p></table:table-cell>
+          <table:covered-table-cell/><table:covered-table-cell/><table:covered-table-cell/>
+        </table:table-row>`;
+
+        const contentXml = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+  xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+  office:version="1.2">
+  <office:font-face-decls>
+    <style:font-face style:name="맑은 고딕" style:font-family-generic="swiss" style:font-pitch="variable"/>
+  </office:font-face-decls>
+  <office:automatic-styles>
+    <style:style style:name="MetaTable" style:family="table"><style:table-properties style:width="180mm" table:align="center"/></style:style>
+    <style:style style:name="MetaCol" style:family="table-column"><style:table-column-properties style:column-width="90mm"/></style:style>
+    <style:style style:name="MetaCell" style:family="table-cell"><style:table-cell-properties fo:border="none" fo:padding="1mm"/></style:style>
+    <style:style style:name="PlanTable" style:family="table"><style:table-properties style:width="180mm" table:align="center" table:border-model="collapsing"/></style:style>
+    <style:style style:name="ColDate" style:family="table-column"><style:table-column-properties style:column-width="28mm"/></style:style>
+    <style:style style:name="ColTitle" style:family="table-column"><style:table-column-properties style:column-width="82mm"/></style:style>
+    <style:style style:name="ColGrade" style:family="table-column"><style:table-column-properties style:column-width="30mm"/></style:style>
+    <style:style style:name="ColNote" style:family="table-column"><style:table-column-properties style:column-width="40mm"/></style:style>
+    <style:style style:name="CellHead" style:family="table-cell">
+      <style:table-cell-properties fo:background-color="#f1f5f9" fo:border="0.5pt solid #94a3b8" fo:padding="2mm" style:vertical-align="middle"/>
+    </style:style>
+    <style:style style:name="CellBody" style:family="table-cell">
+      <style:table-cell-properties fo:border="0.5pt solid #94a3b8" fo:padding="2mm" style:vertical-align="middle"/>
+    </style:style>
+    <style:style style:name="P_MetaLeft" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="start" fo:margin-bottom="2mm"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9pt" fo:color="#475569"/>
+    </style:style>
+    <style:style style:name="P_MetaRight" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end" fo:margin-bottom="2mm"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9pt" fo:color="#475569"/>
+    </style:style>
+    <style:style style:name="P_Title" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="center" fo:padding-top="3mm" fo:padding-bottom="3mm" fo:margin-bottom="4mm" fo:border-top="1.5pt solid #1e293b" fo:border-bottom="1.5pt solid #1e293b"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="16pt" fo:font-weight="bold" fo:color="#0f172a"/>
+    </style:style>
+    <style:style style:name="P_Greeting" style:family="paragraph">
+      <style:paragraph-properties fo:line-height="150%" fo:margin-bottom="3mm"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9.5pt" fo:color="#1e293b"/>
+    </style:style>
+    <style:style style:name="P_Head" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="center"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9.5pt" fo:font-weight="bold" fo:color="#0f172a"/>
+    </style:style>
+    <style:style style:name="P_Center" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="center"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9.5pt" fo:color="#0f172a"/>
+    </style:style>
+    <style:style style:name="P_LeftBold" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="start"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9.5pt" fo:font-weight="bold" fo:color="#0f172a"/>
+    </style:style>
+    <style:style style:name="P_Left" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="start"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9.5pt" fo:color="#0f172a"/>
+    </style:style>
+    <style:style style:name="P_Empty" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="center" fo:margin-top="3mm" fo:margin-bottom="3mm"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9.5pt" fo:color="#94a3b8"/>
+    </style:style>
+    <style:style style:name="P_Footer" style:family="paragraph">
+      <style:paragraph-properties fo:line-height="145%" fo:margin-top="4mm"/>
+      <style:text-properties style:font-name="맑은 고딕" fo:font-size="9pt" fo:color="#475569"/>
+    </style:style>
+  </office:automatic-styles>
+  <office:body>
+    <office:text>
+      <table:table table:name="MetaTbl" table:style-name="MetaTable">
+        <table:table-column table:style-name="MetaCol" table:number-columns-repeated="2"/>
+        <table:table-row>
+          <table:table-cell table:style-name="MetaCell" office:value-type="string"><text:p text:style-name="P_MetaLeft">${escapeXml(issue)}</text:p></table:table-cell>
+          <table:table-cell table:style-name="MetaCell" office:value-type="string"><text:p text:style-name="P_MetaRight">${escapeXml(dept)}</text:p></table:table-cell>
+        </table:table-row>
+      </table:table>
+      <text:p text:style-name="P_Title">${escapeXml(docTitle)}</text:p>
+      ${xmlLinesToParagraphs(greeting, 'P_Greeting')}
+      <table:table table:name="PlanTbl" table:style-name="PlanTable">
+        <table:table-column table:style-name="ColDate"/>
+        <table:table-column table:style-name="ColTitle"/>
+        <table:table-column table:style-name="ColGrade"/>
+        <table:table-column table:style-name="ColNote"/>
+        <table:table-header-rows>
+          <table:table-row>
+            <table:table-cell table:style-name="CellHead" office:value-type="string"><text:p text:style-name="P_Head">날짜(요일)</text:p></table:table-cell>
+            <table:table-cell table:style-name="CellHead" office:value-type="string"><text:p text:style-name="P_Head">주요 행사 및 교육활동</text:p></table:table-cell>
+            <table:table-cell table:style-name="CellHead" office:value-type="string"><text:p text:style-name="P_Head">대상</text:p></table:table-cell>
+            <table:table-cell table:style-name="CellHead" office:value-type="string"><text:p text:style-name="P_Head">비고</text:p></table:table-cell>
+          </table:table-row>
+        </table:table-header-rows>
+        ${tableRowsXml}
+      </table:table>
+      ${xmlLinesToParagraphs(footer, 'P_Footer')}
+    </office:text>
+  </office:body>
+</office:document-content>`;
+        zip.file('content.xml', contentXml, { compression: 'DEFLATE', createFolders: false, date: fixedDate });
+
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.oasis.opendocument.text',
+          platform: 'DOS',
+          compression: 'DEFLATE'
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${safeName}.odt`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('한글(ODT) 파일을 저장했습니다.', 'success');
+      } catch (err) {
+        console.error('ODT 저장 오류:', err);
+        showToast('ODT 파일 저장 중 오류가 발생했습니다.', 'error');
+      }
+    }
+    function exportNewsletterDoc() {
+      try {
+        renderNewsletterSheet();
+        const { docTitle } = getNewsletterFormData();
+        const safeName = docTitle.replace(/[\\/:*?"<>|]/g, '_');
+        const html = buildNewsletterDocumentHtml();
+        const blob = new Blob(['\uFEFF' + html], { type: 'application/msword;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${safeName}.doc`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('한글/워드(DOC) 파일을 저장했습니다.', 'success');
+      } catch (err) {
+        console.error('DOC 저장 오류:', err);
+        showToast('DOC 파일 저장 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 내장 보결·출장 현황 보드 HTML 생성
+    // =========================================================================
+    function buildSubBoardNoLoginHtml(guestMode = false) {
+      const initialJson = JSON.stringify(state.subBoardEvents || []).replace(/<\//g, '<\\/');
+      const openScript = '<' + 'script>';
+      const openScriptStart = '<' + 'script';
+      const closeScript = '</' + 'script>';
+      return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>보결(결보강) 및 출장·연수 현황 보드</title>
+  ${openScriptStart} src="https://cdn.tailwindcss.com">${closeScript}
+  ${openScriptStart} src="https://unpkg.com/lucide@latest">${closeScript}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">보결(결보강) 및 출장·연수 현황</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">${guestMode ? '외부 입력 모드 · 보결 담당자 성명 입력은 관리자만 가능하며 성명은 보호(*) 처리됩니다.' : '1~6학년 · 전담 · 특수 · 보건 복무 공유 및 교시별 보결 배정 (관리자 모드)'}</p>
+          </div>
+        </div>
+        <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold rounded-xl border ${guestMode ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}">
+            <i data-lucide="${guestMode ? 'user' : 'user-cog'}" class="w-3.5 h-3.5"></i>
+            <span>${guestMode ? '외부 입력' : '관리자'}</span>
+          </span>
+          <button type="button" onclick="openStatsModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm" title="보결 누적 통계">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+            <span class="hidden sm:inline">보결 통계</span>
+          </button>
+          <button type="button" onclick="openEventModal()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>일정 등록</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button type="button" id="view-btn-daily" onclick="setView('daily')" class="px-3 py-1.5 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm">일간</button>
+            <button type="button" id="view-btn-weekly" onclick="setView('weekly')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 hover:text-slate-900">주간</button>
+            <button type="button" id="view-btn-monthly" onclick="setView('monthly')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 hover:text-slate-900">월간</button>
+          </div>
+          <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+            <button type="button" onclick="navigatePeriod(-1)" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition" title="이전 기간"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <span id="current-date-label" class="px-2 sm:px-3 text-xs sm:text-sm font-bold text-slate-900 min-w-[140px] sm:min-w-[175px] text-center select-none">-</span>
+            <button type="button" onclick="navigatePeriod(1)" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition" title="다음 기간"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            <button type="button" onclick="goToday()" class="ml-0.5 px-2.5 py-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">오늘</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-dept" onchange="applyFilters()" aria-label="학년/학급 필터" class="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">전체 학년/학급</option>
+            <option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4">4학년</option><option value="5">5학년</option><option value="6">6학년</option>
+            <option value="전담">전담</option><option value="특수">특수</option><option value="보건">보건</option><option value="__NONE__">미지정</option>
+          </select>
+          <select id="filter-type" onchange="applyFilters()" aria-label="일정 유형 필터" class="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">전체 유형</option>
+            <option value="출장">출장</option><option value="연수">연수</option><option value="조퇴">조퇴</option><option value="외출">외출</option>
+            <option value="연가">연가</option><option value="병가">병가</option><option value="공가">공가</option><option value="기타">기타</option>
+          </select>
+          <button type="button" id="filter-unassigned-btn" onclick="toggleUnassignedOnly()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>미배정만</span>
+          </button>
+          <button type="button" id="filter-reset-btn" onclick="resetFilters()" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>초기화</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6"></main>
+
+  <footer class="border-t border-slate-200 bg-white/70 py-3 px-4 text-center text-xs text-slate-500">
+    ${guestMode ? '외부 입력 화면에서는 일정 등록 및 보결 필요 교시 체크만 가능하며, 보결 교사 배정·일정 삭제는 관리자 전용입니다. 병가·연가 사유는 비공개로 보호됩니다.' : '병가·연가 사유는 개인정보 보호를 위해 비공개로 제한됩니다. 변경 사항은 교무일지에 자동 반영됩니다.'}
+  </footer>
+
+  <!-- 일정 등록 / 수정 모달 -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i data-lucide="calendar-plus" class="w-4 h-4"></i></div>
+          <h2 id="event-modal-title" class="text-base font-bold text-slate-900">일정 등록</h2>
+        </div>
+        <button type="button" onclick="closeEventModal()" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="event-form" onsubmit="saveEvent(event)" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="ev-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="ev-dept" class="block text-xs font-semibold text-slate-700 mb-1">학년/학급 <span class="text-[11px] font-normal text-slate-400">(선택)</span></label>
+            <select id="ev-dept" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">선택 안 함</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4">4학년</option><option value="5">5학년</option><option value="6">6학년</option><option value="전담">전담</option><option value="특수">특수</option><option value="보건">보건</option>
+            </select>
+          </div>
+          <div>
+            <label for="ev-name" class="block text-xs font-semibold text-slate-700 mb-1">성명 <span class="text-rose-500">*</span></label>
+            <input type="text" id="ev-name" required maxlength="20" placeholder="홍길동" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="ev-type" class="block text-xs font-semibold text-slate-700 mb-1">일정 유형 <span class="text-rose-500">*</span></label>
+            <select id="ev-type" onchange="toggleReasonRestriction()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="출장">출장</option><option value="연수">연수</option><option value="조퇴">조퇴</option><option value="외출">외출</option><option value="연가">연가</option><option value="병가">병가</option><option value="공가">공가</option><option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label for="ev-time" class="block text-xs font-semibold text-slate-700 mb-1">시간 구분</label>
+            <input type="text" id="ev-time" maxlength="30" placeholder="예: 종일, 오전, 13:30~16:30" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="ev-start-date" class="block text-xs font-semibold text-slate-700 mb-1">시작일 <span class="text-rose-500">*</span></label>
+            <input type="date" id="ev-start-date" required onchange="syncEndDateMin()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="ev-end-date" class="block text-xs font-semibold text-slate-700 mb-1">종료일</label>
+            <input type="date" id="ev-end-date" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label for="ev-reason" class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+            <span>사유 / 장소</span>
+            <span id="ev-reason-lock-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="lock" class="w-3 h-3"></i>입력 금지(비공개)</span>
+          </label>
+          <input type="text" id="ev-reason" maxlength="80" placeholder="예: 교육지원청 협의회, ○○초등학교 연수" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
+          <p id="ev-reason-notice" class="hidden mt-1.5 text-[11px] font-medium text-rose-600 flex items-center gap-1"><i data-lucide="shield-alert" class="w-3.5 h-3.5 shrink-0"></i><span>개인정보 보호를 위해 병가·연가 선택 시 사유 및 장소는 입력할 수 없습니다.</span></p>
+        </div>
+        <div class="pt-3 border-t border-slate-100 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="ev-needs-sub" onchange="toggleSubSection()" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-60" />
+              <span class="text-sm font-bold text-slate-800">보결 수업 필요</span>
+            </label>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"><i data-lucide="user-cog" class="w-3 h-3"></i>보결 교사: 관리자 입력</span>
+          </div>
+          <div id="sub-assignment-section" class="hidden space-y-3 pt-1">
+            <div class="flex items-start gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900">
+              <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+              <span>${guestMode ? '외부 입력 시에는 보결이 필요한 <strong>교시만 체크</strong>해 저장하세요. 보결 담당자 성명 입력·수정은 <strong>관리자</strong> 전용입니다.' : '관리자 권한으로 보결 교사를 배정하거나 선택 교시에 일괄 입력할 수 있습니다.'}</span>
+            </div>
+            <div id="sub-bulk-row" class="${guestMode ? 'hidden' : 'flex'} flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-600 shrink-0">선택 교시 일괄 입력</span>
+              <input type="text" id="sub-bulk-teacher" maxlength="20" placeholder="보결 담당자 성명 입력" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkSubTeacher();}" class="flex-1 min-w-[130px] px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" onclick="applyBulkSubTeacher()" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition">일괄 적용</button>
+            </div>
+            <div id="sub-periods-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-4 border-t border-slate-100">
+          <button type="button" id="ev-delete-btn" onclick="confirmDeleteEvent()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i><span>삭제</span></button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeEventModal()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">취소</button>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm"><i data-lucide="check" class="w-4 h-4"></i><span>저장</span></button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 보결 누적 통계 모달 -->
+  <div id="stats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">보결 누적 시수 통계</h2>
+            <p class="text-[11px] text-slate-500">공정한 보결 배정을 위한 담당자별 누적 현황</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStatsModal()" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button type="button" id="stats-scope-all" onclick="setStatsScope('all')" class="px-3 py-1 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm">전체 기간</button>
+            <button type="button" id="stats-scope-month" onclick="setStatsScope('month')" class="px-3 py-1 text-xs font-semibold rounded-lg transition text-slate-600 hover:text-slate-900">기준 월</button>
+            <button type="button" id="stats-scope-week" onclick="setStatsScope('week')" class="px-3 py-1 text-xs font-semibold rounded-lg transition text-slate-600 hover:text-slate-900">기준 주</button>
+          </div>
+          <span id="stats-period-label" class="text-xs font-semibold text-slate-500">전체 등록 일정 기준</span>
+        </div>
+        <div id="stats-content-area" class="space-y-3"></div>
+      </div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeStatsModal()" class="px-4 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공통 확인 모달 -->
+  <div id="confirm-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden border border-slate-200">
+      <div class="p-5 sm:p-6 space-y-2.5">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">확인</h3>
+        <p id="confirm-message" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirm()" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">취소</button>
+        <button type="button" id="confirm-ok-btn" onclick="executeConfirm()" class="px-4 py-1.5 text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+
+  ${openScript}
+    const IS_GUEST = ${guestMode ? 'true' : 'false'};
+    const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+    const RESTRICTED_REASON_TYPES = ['병가', '연가'];
+    const DEPTS = [
+      { id: '1', label: '1학년', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+      { id: '2', label: '2학년', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
+      { id: '3', label: '3학년', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+      { id: '4', label: '4학년', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      { id: '5', label: '5학년', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+      { id: '6', label: '6학년', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+      { id: '전담', label: '전담', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+      { id: '특수', label: '특수', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
+      { id: '보건', label: '보건', badge: 'bg-pink-50 text-pink-700 border-pink-200' }
+    ];
+    const UNASSIGNED_DEPT = { id: '', label: '미지정', badge: 'bg-slate-100 text-slate-600 border-slate-200' };
+    const TYPE_BADGE_MAP = {
+      '출장': 'bg-blue-100 text-blue-800 border-blue-200',
+      '연수': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      '조퇴': 'bg-amber-100 text-amber-800 border-amber-200',
+      '외출': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      '연가': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      '병가': 'bg-rose-100 text-rose-800 border-rose-200',
+      '공가': 'bg-cyan-100 text-cyan-800 border-cyan-200',
+      '기타': 'bg-slate-100 text-slate-700 border-slate-200'
+    };
+
+    const state = {
+      view: 'daily',
+      selectedDate: '${state.selectedDate}',
+      filterDept: 'ALL',
+      filterType: 'ALL',
+      filterUnassignedOnly: false,
+      events: ${initialJson},
+      statsScope: 'all'
+    };
+    let editingSubTarget = null;
+    let confirmCallback = null;
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'PARENT_SUB_BOARD_UPDATE' && Array.isArray(e.data.events)) {
+        state.events = e.data.events;
+        render();
+      }
+    });
+
+    function formatDate(dObj) {
+      const d = dObj instanceof Date ? dObj : new Date(dObj);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function parseDate(s) {
+      const p = String(s || '').split('-').map(Number);
+      if (p.length !== 3 || p.some(isNaN)) { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+    function getWeekDates(s) {
+      const d = parseDate(s), diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+      return [0,1,2,3,4].map(i => formatDate(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+    }
+    function getMonthGridDates(s) {
+      const d = parseDate(s), y = d.getFullYear(), m = d.getMonth();
+      const first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+      const startOff = first.getDay(), totalCells = Math.ceil((startOff + last.getDate()) / 7) * 7;
+      const cells = [];
+      for (let i = 0; i < totalCells; i++) {
+        const cur = new Date(y, m, 1 - startOff + i);
+        cells.push({ date: formatDate(cur), dayNum: cur.getDate(), dow: cur.getDay(), inMonth: cur.getMonth() === m });
+      }
+      return { year: y, month: m + 1, cells };
+    }
+    function getDayLabel(s) { const d = parseDate(s); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAYS_KO[d.getDay()] + ')'; }
+    function isDateInRange(s, st, en) { const end = en && en >= st ? en : st; return s >= st && s <= end; }
+    function escapeHtml(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function maskName(n) {
+      const s = String(n || '').trim();
+      if (!s || !IS_GUEST) return s;
+      return s.split(/\\s+/).map(p => (p.length <= 1 ? p : (p.length === 2 ? p[0] + '*' : p[0] + '*' + p.slice(2)))).join(' ');
+    }
+    function isRestricted(t) { return RESTRICTED_REASON_TYPES.includes(String(t || '')); }
+    function getDeptMeta(id) { return id ? (DEPTS.find(d => d.id === id) || UNASSIGNED_DEPT) : UNASSIGNED_DEPT; }
+    function getTypeBadge(t) { return TYPE_BADGE_MAP[t] || TYPE_BADGE_MAP['기타']; }
+    function isAdmin() { return !IS_GUEST; }
+    function safeIcons() { try { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); } catch (_) {} }
+    function syncParent() { try { parent.postMessage({ type: 'SYNC_SUB_BOARD_EVENTS', events: state.events }, '*'); } catch (_) {} }
+    function showToast(msg, tone = 'info') {
+      const box = document.getElementById('toast-container'); if (!box) return;
+      const cls = tone === 'success' ? 'bg-emerald-600' : (tone === 'warning' ? 'bg-amber-500' : (tone === 'error' ? 'bg-rose-600' : 'bg-slate-900'));
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-white text-xs sm:text-sm font-semibold ' + cls;
+      el.textContent = msg; box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2600);
+    }
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      confirmCallback = onOk;
+      const m = document.getElementById('confirm-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeConfirm() { const m = document.getElementById('confirm-modal'); m.classList.add('hidden'); m.classList.remove('flex'); confirmCallback = null; }
+    function executeConfirm() { const fn = confirmCallback; closeConfirm(); if (typeof fn === 'function') fn(); }
+
+    function getEventSubStats(ev) {
+      if (!ev.needsSub || !Array.isArray(ev.subPeriods) || ev.subPeriods.length === 0) return { total: 0, assigned: 0, unassigned: 0 };
+      const total = ev.subPeriods.length; let assigned = 0;
+      ev.subPeriods.forEach(p => { if (ev.subs && String(ev.subs[String(p)] || '').trim() !== '') assigned++; });
+      return { total, assigned, unassigned: total - assigned };
+    }
+    function getFilteredEvents() {
+      return state.events.filter(ev => {
+        if (state.filterDept === '__NONE__' && ev.dept !== '') return false;
+        else if (state.filterDept !== 'ALL' && state.filterDept !== '__NONE__' && ev.dept !== state.filterDept) return false;
+        if (state.filterType !== 'ALL' && ev.type !== state.filterType) return false;
+        if (state.filterUnassignedOnly && getEventSubStats(ev).unassigned <= 0) return false;
+        return true;
+      });
+    }
+    function sortEvents(list) {
+      const order = new Map(DEPTS.map((d, i) => [d.id, i]));
+      return list.slice().sort((a, b) => {
+        const oa = order.has(a.dept) ? order.get(a.dept) : 99, ob = order.has(b.dept) ? order.get(b.dept) : 99;
+        return oa !== ob ? oa - ob : String(a.name).localeCompare(String(b.name), 'ko');
+      });
+    }
+    function getEventsForDate(dStr, src) { return sortEvents((src || getFilteredEvents()).filter(ev => isDateInRange(dStr, ev.startDate, ev.endDate))); }
+    function setView(v) { state.view = v; editingSubTarget = null; render(); }
+    function navigatePeriod(step) {
+      const d = parseDate(state.selectedDate);
+      if (state.view === 'daily') d.setDate(d.getDate() + step);
+      else if (state.view === 'weekly') d.setDate(d.getDate() + step * 7);
+      else { d.setDate(1); d.setMonth(d.getMonth() + step); }
+      state.selectedDate = formatDate(d); editingSubTarget = null; render();
+    }
+    function goToday() { state.selectedDate = formatDate(new Date()); editingSubTarget = null; render(); }
+    function openDaily(dStr) { state.selectedDate = dStr; state.view = 'daily'; editingSubTarget = null; render(); }
+    function applyFilters() { state.filterDept = document.getElementById('filter-dept').value; state.filterType = document.getElementById('filter-type').value; editingSubTarget = null; render(); }
+    function toggleUnassignedOnly() { state.filterUnassignedOnly = !state.filterUnassignedOnly; editingSubTarget = null; render(); }
+    function resetFilters() { state.filterDept = 'ALL'; state.filterType = 'ALL'; state.filterUnassignedOnly = false; document.getElementById('filter-dept').value = 'ALL'; document.getElementById('filter-type').value = 'ALL'; editingSubTarget = null; render(); }
+
+    function render() {
+      ['daily', 'weekly', 'monthly'].forEach(v => {
+        document.getElementById('view-btn-' + v).className = state.view === v
+          ? 'px-3 py-1.5 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm'
+          : 'px-3 py-1.5 text-xs font-semibold rounded-lg transition text-slate-600 hover:text-slate-900';
+      });
+      const d = parseDate(state.selectedDate);
+      let label = '';
+      if (state.view === 'daily') label = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEKDAYS_KO[d.getDay()] + ')';
+      else if (state.view === 'weekly') { const wk = getWeekDates(state.selectedDate), st = parseDate(wk[0]), en = parseDate(wk[4]); label = st.getFullYear() + '.' + (st.getMonth() + 1) + '.' + st.getDate() + ' ~ ' + (en.getMonth() + 1) + '.' + en.getDate(); }
+      else label = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월';
+      document.getElementById('current-date-label').textContent = label;
+      document.getElementById('filter-unassigned-btn').className = state.filterUnassignedOnly
+        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded-xl border border-rose-300 bg-rose-50 text-rose-700 transition'
+        : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition';
+      document.getElementById('filter-reset-btn').classList.toggle('hidden', state.filterDept === 'ALL' && state.filterType === 'ALL' && !state.filterUnassignedOnly);
+
+      const main = document.getElementById('main-content');
+      main.innerHTML = state.view === 'daily' ? renderDailyView() : (state.view === 'weekly' ? renderWeeklyView() : renderMonthlyView());
+      safeIcons();
+      if (editingSubTarget) {
+        const inp = document.getElementById('inline-sub-input');
+        if (inp) { inp.focus(); inp.select(); inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveInlineSub(); } else if (e.key === 'Escape') { editingSubTarget = null; render(); } }; }
+      }
+    }
+
+    function renderDailyView() {
+      const list = getEventsForDate(state.selectedDate);
+      let totalP = 0, assignedP = 0, unassignedP = 0;
+      list.forEach(ev => { const st = getEventSubStats(ev); totalP += st.total; assignedP += st.assigned; unassignedP += st.unassigned; });
+      const summary = \`<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-medium text-slate-500">출장·복무 인원</div><div class="mt-1 flex items-baseline gap-1"><span class="text-2xl font-extrabold text-slate-900">\${list.length}</span><span class="text-xs font-semibold text-slate-500">건</span></div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-medium text-slate-500">보결 필요 교시</div><div class="mt-1 flex items-baseline gap-1"><span class="text-2xl font-extrabold text-indigo-700">\${totalP}</span><span class="text-xs font-semibold text-slate-500">교시</span></div></div>
+        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm"><div class="text-xs font-medium text-emerald-700">배정 완료</div><div class="mt-1 flex items-baseline gap-1"><span class="text-2xl font-extrabold text-emerald-700">\${assignedP}</span><span class="text-xs font-semibold text-emerald-600">교시</span></div></div>
+        <div class="bg-white rounded-2xl border \${unassignedP > 0 ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-4 shadow-sm"><div class="text-xs font-medium \${unassignedP > 0 ? 'text-rose-700' : 'text-slate-500'}">미배정</div><div class="mt-1 flex items-baseline gap-1"><span class="text-2xl font-extrabold \${unassignedP > 0 ? 'text-rose-700' : 'text-slate-700'}">\${unassignedP}</span><span class="text-xs font-semibold \${unassignedP > 0 ? 'text-rose-600' : 'text-slate-500'}">교시</span></div></div>
+      </div>\`;
+      if (!list.length) {
+        return summary + \`<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 sm:p-14 text-center"><div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3"><i data-lucide="calendar-x" class="w-6 h-6"></i></div><p class="text-sm font-bold text-slate-700">등록된 일정이 없습니다.</p><button type="button" data-action="new-slot" data-date="\${escapeHtml(state.selectedDate)}" data-dept="" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm"><i data-lucide="plus" class="w-4 h-4"></i><span>이 날짜에 일정 등록</span></button></div>\`;
+      }
+      const cards = list.map(ev => {
+        const dm = getDeptMeta(ev.dept), tb = getTypeBadge(ev.type), st = getEventSubStats(ev), rest = isRestricted(ev.type);
+        const range = ev.endDate && ev.endDate > ev.startDate ? getDayLabel(ev.startDate) + ' ~ ' + getDayLabel(ev.endDate) : '';
+        const periods = (ev.needsSub && Array.isArray(ev.subPeriods) && ev.subPeriods.length) ? ev.subPeriods.map(p => {
+          const t = ev.subs && ev.subs[String(p)] ? String(ev.subs[String(p)]).trim() : '';
+          if (isAdmin() && editingSubTarget && editingSubTarget.eventId === ev.id && editingSubTarget.period === p) {
+            return \`<div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-indigo-500 bg-indigo-50/70"><span class="text-xs font-bold text-indigo-800 shrink-0">\${p}교시</span><input id="inline-sub-input" value="\${escapeHtml(t)}" maxlength="20" placeholder="성명" class="flex-1 min-w-0 px-2 py-1 text-xs bg-white border border-indigo-300 rounded-lg" /><button type="button" data-action="save-inline" class="px-2 py-1 text-[11px] font-bold text-white bg-indigo-600 rounded-lg shrink-0">저장</button>\${t ? '<button type="button" data-action="clear-inline" class="px-1.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 rounded-lg shrink-0">해제</button>' : ''}<button type="button" data-action="cancel-inline" class="px-1.5 py-1 text-[11px] text-slate-600">✕</button></div>\`;
+          }
+          if (t) return isAdmin()
+            ? \`<button type="button" data-action="start-inline" data-id="\${escapeHtml(ev.id)}" data-period="\${p}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-left transition"><span class="text-xs font-bold text-emerald-800">\${p}교시</span><span class="text-xs font-semibold text-emerald-900 truncate">\${escapeHtml(t)}</span></button>\`
+            : \`<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/50 text-left"><span class="text-xs font-bold text-emerald-800">\${p}교시</span><span class="text-xs font-semibold text-emerald-900 truncate">\${escapeHtml(maskName(t))}</span></div>\`;
+          return isAdmin()
+            ? \`<button type="button" data-action="start-inline" data-id="\${escapeHtml(ev.id)}" data-period="\${p}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed border-rose-300 bg-rose-50/70 hover:bg-rose-100/80 text-left transition"><span class="text-xs font-bold text-rose-700">\${p}교시</span><span class="text-xs font-semibold text-rose-600">미배정 (입력)</span></button>\`
+            : \`<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed border-rose-200 bg-rose-50/50 text-left"><span class="text-xs font-bold text-rose-700">\${p}교시</span><span class="text-xs font-semibold text-rose-500">배정 대기</span></div>\`;
+        }).join('') : '';
+        return \`<article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="inline-flex px-2.5 py-1 rounded-lg text-xs font-bold border \${dm.badge}">\${escapeHtml(dm.label)}</span>
+              <span class="text-base font-extrabold text-slate-900">\${escapeHtml(maskName(ev.name))}</span>
+              <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold border \${tb}">\${escapeHtml(ev.type)}</span>
+              <span class="text-xs font-medium text-slate-500">\${escapeHtml(ev.time || '종일')}</span>
+              \${range ? \`<span class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200/70">\${escapeHtml(range)}</span>\` : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              \${st.total > 0 ? \`<span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold border \${st.unassigned > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">\${st.unassigned > 0 ? '미배정 ' + st.unassigned + '/' + st.total : '배정 완료 ' + st.assigned + '/' + st.total}</span>\` : '<span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">보결 없음</span>'}
+              <button type="button" data-action="edit" data-id="\${escapeHtml(ev.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>수정</span></button>
+            </div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2 text-xs"><span class="text-[11px] font-bold text-slate-500 shrink-0">사유/장소</span>\${rest ? '<span class="inline-flex items-center gap-1 font-medium text-rose-600"><i data-lucide="lock" class="w-3 h-3"></i>비공개</span>' : (ev.reason ? '<span class="text-slate-600">' + escapeHtml(ev.reason) + '</span>' : '<span class="text-slate-400">사유 미기재</span>')}</div>
+          \${periods ? \`<div class="pt-1 space-y-2"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5 text-xs font-bold text-slate-700"><i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i><span>교시별 보결 배정 현황</span></div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">관리자 입력</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">\${periods}</div></div>\` : ''}
+        </article>\`;
+      }).join('');
+      return summary + '<div class="space-y-3.5">' + cards + '</div>';
+    }
+
+    function renderWeeklyView() {
+      const week = getWeekDates(state.selectedDate), todayStr = formatDate(new Date()), filtered = getFilteredEvents();
+      const rows = DEPTS.concat([UNASSIGNED_DEPT]).filter(d => state.filterDept === 'ALL' ? true : (state.filterDept === '__NONE__' ? d.id === '' : d.id === state.filterDept));
+      const head = week.map(ds => {
+        const d = parseDate(ds), isT = ds === todayStr;
+        return \`<th class="px-2 py-2.5 text-center border-b border-l border-slate-200 min-w-[140px] \${isT ? 'bg-indigo-50/90 text-indigo-800' : 'bg-slate-50 text-slate-700'}"><button type="button" data-action="open-daily" data-date="\${ds}" class="inline-flex items-center gap-1 font-bold text-xs hover:underline">\${d.getMonth()+1}/\${d.getDate()} (\${WEEKDAYS_KO[d.getDay()]})\${isT ? '<span class="px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white">오늘</span>' : ''}</button></th>\`;
+      }).join('');
+      const body = rows.map(dm => {
+        const tds = week.map(ds => {
+          const items = sortEvents(filtered.filter(ev => ev.dept === dm.id && isDateInRange(ds, ev.startDate, ev.endDate))).map(ev => {
+            const st = getEventSubStats(ev), mini = st.total ? (st.unassigned ? \`<span class="text-[10px] font-bold text-rose-600">미배정 \${st.unassigned}/\${st.total}</span>\` : \`<span class="text-[10px] font-semibold text-emerald-700">배정 \${st.assigned}/\${st.total}</span>\`) : '';
+            return \`<button type="button" data-action="edit" data-id="\${escapeHtml(ev.id)}" class="w-full text-left px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 shadow-sm transition"><div class="flex items-center justify-between gap-1"><span class="text-xs font-bold text-slate-900 truncate">\${escapeHtml(maskName(ev.name))}</span><span class="px-1.5 py-0.5 rounded text-[9px] font-bold border shrink-0 \${getTypeBadge(ev.type)}">\${escapeHtml(ev.type)}</span></div><div class="flex items-center justify-between gap-1 mt-0.5 text-[10px] text-slate-500"><span class="truncate">\${escapeHtml(ev.time || '종일')}</span>\${mini}</div></button>\`;
+          }).join('');
+          return \`<td data-action="new-slot" data-date="\${ds}" data-dept="\${escapeHtml(dm.id)}" class="align-top p-1.5 border-b border-l border-slate-200 \${ds === todayStr ? 'bg-indigo-50/20' : 'bg-white'} hover:bg-slate-50/80 cursor-pointer"><div class="space-y-1.5 min-h-[44px]">\${items}</div></td>\`;
+        }).join('');
+        return \`<tr><th class="sticky left-0 z-10 px-2.5 py-2.5 text-center border-b border-slate-200 bg-slate-50 whitespace-nowrap w-[78px]"><span class="inline-flex px-2 py-1 rounded-lg text-[11px] font-bold border \${dm.badge}">\${escapeHtml(dm.label)}</span></th>\${tds}</tr>\`;
+      }).join('');
+      return \`<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600"><span>빈 칸을 클릭하면 해당 날짜·학년/학급으로 일정을 등록할 수 있습니다.</span><span class="font-medium text-amber-700">※ 보결 교사 배정은 관리자 입력</span></div><div class="overflow-x-auto"><table class="w-full border-collapse"><thead><tr><th class="sticky left-0 z-20 px-2.5 py-2.5 text-center border-b border-slate-200 bg-slate-100 text-xs font-bold text-slate-700 w-[78px]">학년/학급</th>\${head}</tr></thead><tbody>\${body}</tbody></table></div></div>\`;
+    }
+
+    function renderMonthlyView() {
+      const { year, month, cells } = getMonthGridDates(state.selectedDate), todayStr = formatDate(new Date()), filtered = getFilteredEvents();
+      const head = WEEKDAYS_KO.map((w, i) => \`<th class="py-2 text-center text-xs font-bold bg-slate-50 border-b border-l first:border-l-0 border-slate-200 \${i===0?'text-rose-600':(i===6?'text-blue-600':'text-slate-700')}">\${w}</th>\`).join('');
+      let rows = '';
+      for (let i = 0; i < cells.length; i += 7) {
+        rows += '<tr>' + cells.slice(i, i + 7).map(c => {
+          const evs = getEventsForDate(c.date, filtered), isT = c.date === todayStr;
+          const cls = !c.inMonth ? 'text-slate-300' : (c.dow === 0 ? 'text-rose-600' : (c.dow === 6 ? 'text-blue-600' : 'text-slate-800'));
+          const items = evs.slice(0, 3).map(ev => {
+            const st = getEventSubStats(ev), dot = st.unassigned ? 'bg-rose-500' : (st.total ? 'bg-emerald-500' : 'bg-indigo-400');
+            return \`<button type="button" data-action="edit" data-id="\${escapeHtml(ev.id)}" class="flex w-full items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-indigo-50 text-left text-[10px]"><span class="w-1.5 h-1.5 rounded-full shrink-0 \${dot}"></span><span class="font-bold text-slate-800 truncate">\${ev.dept ? escapeHtml(getDeptMeta(ev.dept).label) + ' ' : ''}\${escapeHtml(maskName(ev.name))}</span><span class="text-slate-500 shrink-0">\${escapeHtml(ev.type)}</span></button>\`;
+          }).join('');
+          return \`<td data-action="open-daily" data-date="\${c.date}" class="align-top p-1.5 border-b border-l first:border-l-0 border-slate-200 min-w-[110px] cursor-pointer hover:bg-slate-50/90 \${c.inMonth ? (isT ? 'bg-indigo-50/35' : 'bg-white') : 'bg-slate-50/60'}"><div class="min-h-[92px] flex flex-col gap-1"><span class="inline-flex items-center justify-center w-6 h-6 text-xs font-bold rounded-full \${isT ? 'bg-indigo-600 text-white' : cls}">\${c.dayNum}</span>\${items}\${evs.length > 3 ? '<div class="text-[10px] font-bold text-indigo-600 px-1">+' + (evs.length - 3) + '건 더보기</div>' : ''}</div></td>\`;
+        }).join('') + '</tr>';
+      }
+      return \`<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600"><span><strong>\${year}년 \${month}월</strong> · 날짜 칸을 클릭하면 일간 보기로 이동합니다.</span><div class="flex items-center gap-3 text-[11px]"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>미배정 있음</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>배정 완료</span><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>보결 없음</span></div></div><div class="overflow-x-auto"><table class="w-full border-collapse"><thead><tr>\${head}</tr></thead><tbody>\${rows}</tbody></table></div></div>\`;
+    }
+
+    function saveInlineSub(clear = false) {
+      if (!isAdmin() || !editingSubTarget) return;
+      const ev = state.events.find(x => x.id === editingSubTarget.eventId); if (!ev) return;
+      const val = clear ? '' : String(document.getElementById('inline-sub-input')?.value || '').trim();
+      if (!ev.subs) ev.subs = {};
+      if (val) ev.subs[String(editingSubTarget.period)] = val; else delete ev.subs[String(editingSubTarget.period)];
+      editingSubTarget = null; syncParent(); render();
+      showToast(val ? ev.name + ' 선생님 보결(' + val + ') 저장됨' : '미배정으로 변경됨', 'success');
+    }
+
+    function renderSubPeriodsGrid(sel = [], subsMap = {}) {
+      const set = new Set((sel || []).map(Number));
+      document.getElementById('sub-periods-grid').innerHTML = [1,2,3,4,5,6].map(p => {
+        const chk = set.has(p), val = subsMap[String(p)] || '';
+        const dis = !isAdmin() || !chk;
+        return \`<div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border \${chk ? 'border-indigo-200' : 'border-slate-200'}"><label class="inline-flex items-center gap-1.5 shrink-0 cursor-pointer min-w-[60px]"><input type="checkbox" id="sub-p-chk-\${p}" \${chk ? 'checked' : ''} onchange="togglePeriodInput(\${p})" class="w-4 h-4 rounded border-slate-300 text-indigo-600" /><span class="text-xs font-bold text-slate-700">\${p}교시</span></label><input type="text" id="sub-p-teacher-\${p}" value="\${escapeHtml(isAdmin() ? val : maskName(val))}" maxlength="20" \${dis ? 'disabled' : ''} placeholder="\${isAdmin() ? '관리자 입력' : '관리자 배정 전용'}" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg disabled:bg-slate-100 disabled:text-slate-400" /></div>\`;
+      }).join('');
+    }
+    function togglePeriodInput(p) {
+      if (!isAdmin()) return;
+      const chk = document.getElementById('sub-p-chk-' + p), inp = document.getElementById('sub-p-teacher-' + p);
+      inp.disabled = !chk.checked; if (!chk.checked) inp.value = '';
+    }
+    function toggleSubSection() { document.getElementById('sub-assignment-section').classList.toggle('hidden', !document.getElementById('ev-needs-sub').checked); }
+    function syncEndDateMin() { const s = document.getElementById('ev-start-date'), e = document.getElementById('ev-end-date'); if (s.value) { e.min = s.value; if (!e.value || e.value < s.value) e.value = s.value; } }
+    function toggleReasonRestriction() {
+      const t = document.getElementById('ev-type').value, r = document.getElementById('ev-reason'), b = document.getElementById('ev-reason-lock-badge'), n = document.getElementById('ev-reason-notice');
+      const lock = isRestricted(t);
+      if (lock) { r.value = ''; r.disabled = true; r.placeholder = t + '는 사유/장소를 입력하지 않습니다.'; b.classList.remove('hidden'); n.classList.remove('hidden'); }
+      else { r.disabled = false; r.placeholder = '예: 교육지원청 협의회, ○○초등학교 연수'; b.classList.add('hidden'); n.classList.add('hidden'); }
+    }
+    function applyBulkSubTeacher() {
+      if (!isAdmin()) return;
+      const v = document.getElementById('sub-bulk-teacher').value.trim(); let cnt = 0;
+      for (let p = 1; p <= 6; p++) { const c = document.getElementById('sub-p-chk-' + p), i = document.getElementById('sub-p-teacher-' + p); if (c && c.checked) { i.disabled = false; i.value = v; cnt++; } }
+      showToast(cnt ? '선택한 ' + cnt + '개 교시에 적용했습니다.' : '먼저 교시를 체크해 주세요.', cnt ? 'success' : 'warning');
+    }
+    function openEventModal(id = null, defs = {}) {
+      const ev = id ? state.events.find(x => x.id === id) : null;
+      document.getElementById('event-modal-title').textContent = ev ? '일정 수정' : '일정 등록';
+      document.getElementById('ev-id').value = ev ? ev.id : '';
+      document.getElementById('ev-dept').value = ev ? (ev.dept || '') : (defs.dept || '');
+      document.getElementById('ev-name').value = ev ? ev.name : '';
+      document.getElementById('ev-type').value = ev ? ev.type : '출장';
+      document.getElementById('ev-start-date').value = ev ? ev.startDate : (defs.date || state.selectedDate);
+      document.getElementById('ev-end-date').value = ev ? (ev.endDate || ev.startDate) : (defs.date || state.selectedDate);
+      document.getElementById('ev-time').value = ev ? (ev.time || '종일') : '종일';
+      document.getElementById('ev-reason').value = ev && !isRestricted(ev.type) ? (ev.reason || '') : '';
+      document.getElementById('ev-needs-sub').checked = Boolean(ev && ev.needsSub);
+      document.getElementById('sub-bulk-teacher').value = '';
+      renderSubPeriodsGrid(ev ? ev.subPeriods : [], ev ? (ev.subs || {}) : {});
+      document.getElementById('ev-delete-btn').classList.toggle('hidden', !ev || !isAdmin());
+      syncEndDateMin(); toggleReasonRestriction(); toggleSubSection();
+      const m = document.getElementById('event-modal'); m.classList.remove('hidden'); m.classList.add('flex'); safeIcons();
+    }
+    function closeEventModal() { const m = document.getElementById('event-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function saveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById('ev-id').value || ('ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      const old = state.events.find(x => x.id === id);
+      const name = document.getElementById('ev-name').value.trim(); if (!name) return;
+      const type = document.getElementById('ev-type').value;
+      const startDate = document.getElementById('ev-start-date').value;
+      let endDate = document.getElementById('ev-end-date').value || startDate; if (endDate < startDate) endDate = startDate;
+      const needsSub = document.getElementById('ev-needs-sub').checked;
+      const subPeriods = [], subs = (!isAdmin() && old && old.subs) ? { ...old.subs } : {};
+      if (needsSub) {
+        for (let p = 1; p <= 6; p++) {
+          if (document.getElementById('sub-p-chk-' + p).checked) {
+            subPeriods.push(p);
+            if (isAdmin()) { const tv = document.getElementById('sub-p-teacher-' + p).value.trim(); if (tv) subs[String(p)] = tv; }
+          }
+        }
+      }
+      const item = { id, dept: document.getElementById('ev-dept').value, name, type, startDate, endDate, time: document.getElementById('ev-time').value.trim() || '종일', reason: isRestricted(type) ? '' : document.getElementById('ev-reason').value.trim(), needsSub: subPeriods.length > 0, subPeriods, subs };
+      const idx = state.events.findIndex(x => x.id === id);
+      if (idx >= 0) state.events[idx] = item; else state.events.push(item);
+      syncParent(); closeEventModal(); render(); showToast(old ? '일정을 수정했습니다.' : '새 일정을 등록했습니다.', 'success');
+    }
+    function confirmDeleteEvent() {
+      if (!isAdmin()) return;
+      const id = document.getElementById('ev-id').value;
+      openConfirm('일정 삭제', '이 일정을 정말 삭제하시겠습니까?', () => {
+        state.events = state.events.filter(x => x.id !== id); syncParent(); closeEventModal(); render(); showToast('일정을 삭제했습니다.', 'success');
+      });
+    }
+
+    function setStatsScope(s) { state.statsScope = s; renderStats(); }
+    function openStatsModal() { renderStats(); const m = document.getElementById('stats-modal'); m.classList.remove('hidden'); m.classList.add('flex'); safeIcons(); }
+    function closeStatsModal() { const m = document.getElementById('stats-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function renderStats() {
+      ['all', 'month', 'week'].forEach(s => { document.getElementById('stats-scope-' + s).className = state.statsScope === s ? 'px-3 py-1 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm' : 'px-3 py-1 text-xs font-semibold rounded-lg transition text-slate-600 hover:text-slate-900'; });
+      const base = parseDate(state.selectedDate); let rs = '', re = '';
+      if (state.statsScope === 'week') { const wk = getWeekDates(state.selectedDate); rs = wk[0]; re = wk[4]; document.getElementById('stats-period-label').textContent = '기준 주 (' + getDayLabel(rs) + ' ~ ' + getDayLabel(re) + ')'; }
+      else if (state.statsScope === 'month') { const y = base.getFullYear(), m = base.getMonth(); rs = formatDate(new Date(y, m, 1)); re = formatDate(new Date(y, m + 1, 0)); document.getElementById('stats-period-label').textContent = '기준 월 (' + y + '년 ' + (m + 1) + '월)'; }
+      else document.getElementById('stats-period-label').textContent = '전체 등록 일정 기준';
+      const map = new Map(); let assigned = 0, unassigned = 0;
+      state.events.forEach(ev => {
+        if (!ev.needsSub || !Array.isArray(ev.subPeriods)) return;
+        if (state.statsScope !== 'all') { const ee = ev.endDate >= ev.startDate ? ev.endDate : ev.startDate; if (ee < rs || ev.startDate > re) return; }
+        ev.subPeriods.forEach(p => { const t = ev.subs && ev.subs[String(p)] ? String(ev.subs[String(p)]).trim() : ''; if (t) { assigned++; map.set(t, (map.get(t) || 0) + 1); } else unassigned++; });
+      });
+      const sorted = Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+      const max = sorted.length ? sorted[0][1] : 1;
+      const kpi = \`<div class="grid grid-cols-3 gap-2.5"><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center"><div class="text-[11px] text-slate-500">배정 완료</div><div class="text-lg font-extrabold text-emerald-700">\${assigned}시수</div></div><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center"><div class="text-[11px] text-slate-500">미배정</div><div class="text-lg font-extrabold text-rose-600">\${unassigned}시수</div></div><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center"><div class="text-[11px] text-slate-500">참여 교사</div><div class="text-lg font-extrabold text-indigo-700">\${sorted.length}명</div></div></div>\`;
+      document.getElementById('stats-content-area').innerHTML = kpi + (sorted.length ? '<div class="space-y-2">' + sorted.map(([t, c], i) => \`<div class="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-slate-200"><span class="w-6 text-center text-xs font-bold text-slate-400">\${i+1}</span><span class="w-20 text-xs sm:text-sm font-bold text-slate-800 truncate">\${escapeHtml(maskName(t))}</span><div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-blue-500" style="width:\${Math.max(8, Math.round(c / max * 100))}%"></div></div><span class="w-12 text-right text-xs font-extrabold text-indigo-700">\${c}시수</span></div>\`).join('') + '</div>' : '<div class="p-8 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">배정 완료된 보결 수업이 없습니다.</div>');
+    }
+
+    document.getElementById('main-content').addEventListener('click', e => {
+      const el = e.target.closest('[data-action]'); if (!el) return;
+      const act = el.getAttribute('data-action');
+      if (act === 'edit') { e.stopPropagation(); openEventModal(el.getAttribute('data-id')); }
+      else if (act === 'new-slot') { e.stopPropagation(); openEventModal(null, { date: el.getAttribute('data-date'), dept: el.getAttribute('data-dept') || '' }); }
+      else if (act === 'open-daily') { openDaily(el.getAttribute('data-date')); }
+      else if (act === 'start-inline' && isAdmin()) { e.stopPropagation(); editingSubTarget = { eventId: el.getAttribute('data-id'), period: Number(el.getAttribute('data-period')) }; render(); }
+      else if (act === 'save-inline') { e.stopPropagation(); saveInlineSub(false); }
+      else if (act === 'clear-inline') { e.stopPropagation(); saveInlineSub(true); }
+      else if (act === 'cancel-inline') { e.stopPropagation(); editingSubTarget = null; render(); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeEventModal(); closeStatsModal(); closeConfirm(); } });
+    render();
+  ${closeScript}
+</body>
+</html>`;
+    }
+    function openSubBoardPopup() {
+      document.body.style.overflow = 'hidden';
+      document.getElementById('subBoardPopupFrame').srcdoc = buildSubBoardNoLoginHtml(false);
+      openModal('subBoardPopupModal');
+    }
+    function closeSubBoardPopup() {
+      document.body.style.overflow = '';
+      closeModal('subBoardPopupModal');
+    }
+    function openSubBoardGuestView() {
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('subBoardGuestFrame').srcdoc = buildSubBoardNoLoginHtml(true);
+      document.getElementById('subBoardGuestView').classList.remove('hidden');
+    }
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'SYNC_SUB_BOARD_EVENTS' && Array.isArray(e.data.events)) {
+        const prevEvents = state.subBoardEvents;
+        state.subBoardEvents = e.data.events;
+        syncSubBoardEventsToCloud(prevEvents, state.subBoardEvents);
+      }
+    });
+
+    // =========================================================================
+    // 엑셀 / JSON 백업 / 출장·보결 가져오기
+    // =========================================================================
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['날짜(YYYY-MM-DD)', '분류(교육활동/교무행정/기타)', '제목', '시간', '담당자', '대상학년', '비고'],
+        [state.selectedDate, '교육활동', '예시 행사', '1~2교시', '교무부', '전교생', '강당']
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws, '일과운영');
+      XLSX.writeFile(wb, '스마트교무일지_양식.xlsx');
+      showToast('엑셀 양식을 다운로드했습니다.', 'success');
+    }
+    function exportBackupJson() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, trips: state.trips, subs: state.subs, memos: state.memos, guidances: state.guidances, subBoardEvents: state.subBoardEvents }, null, 2)], { type: 'application/json' }));
+      a.download = `스마트교무일지_백업_${formatDate(new Date())}.json`;
+      a.click();
+      showToast('JSON 백업을 저장했습니다.', 'success');
+    }
+    function setSubBoardStatus(msg) {
+      const el = document.getElementById('subBoardImportStatus');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    async function fetchSubBoardFromFirebase() {
+      if (!isFirebaseConfigured(SUB_BOARD_FIREBASE_CONFIG)) {
+        setSubBoardStatus('SHARED_FIREBASE_CONFIG 설정이 비어 있습니다. JSON 파일 가져오기를 이용해 주세요.');
+        return;
+      }
+      try {
+        setSubBoardStatus('공통 Firebase에서 데이터를 조회하는 중...');
+        const cloud = await loadSchoolLogFirebase();
+        const { collection, getDocs } = cloud.modules.fsMod;
+        const snap = await getDocs(collection(cloud.db, 'artifacts', SUB_BOARD_FIREBASE_CONFIG.projectId, 'public', 'data', 'school_sub_events'));
+        const list = [];
+        snap.forEach(d => list.push({ ...d.data(), id: d.id }));
+        state.subBoardEvents = list;
+        saveLocalData();
+        setSubBoardStatus(`${list.length}건의 출장·보결 일정을 가져왔습니다.`);
+        showToast('공통 Firebase 조회 완료', 'success');
+      } catch (err) {
+        console.error(err);
+        setSubBoardStatus('조회에 실패했습니다. 로그인 권한 및 보안 규칙을 확인해 주세요.');
+      }
+    }
+
+    // =========================================================================
+    // 이벤트 바인딩
+    // =========================================================================
+    function openEventModal(ev = null) {
+      document.getElementById('eventModalTitle').textContent = ev ? '일과운영 수정' : '일과운영 등록';
+      document.getElementById('eventIdInput').value = ev ? ev.id : '';
+      document.getElementById('eventDateInput').value = ev ? ev.date : state.selectedDate;
+      document.getElementById('eventCategoryInput').value = ev ? ev.category : '교육활동';
+      document.getElementById('eventTitleInput').value = ev ? ev.title : '';
+      document.getElementById('eventTimeInput').value = ev ? (ev.time || '') : '';
+      document.getElementById('eventManagerInput').value = ev ? (ev.manager || '') : '';
+      document.getElementById('eventNoteInput').value = ev ? (ev.note || '') : '';
+      const gSet = new Set(ev?.grades || []);
+      document.querySelectorAll('.event-grade-chk').forEach(chk => { chk.checked = gSet.has(chk.value); });
+      openModal('eventModal');
+    }
+    function renderGuidanceHistory() {
+      const panel = document.getElementById('guidanceHistoryPanel');
+      const seen = new Set();
+      const items = [];
+      state.guidances.slice().reverse().forEach(g => {
+        const key = String(g.content || '').trim();
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        items.push(g);
+      });
+      panel.innerHTML = items.length === 0
+        ? `<div class="text-[11px] text-slate-400 p-2 text-center">이전 작성 내역이 없습니다.</div>`
+        : items.slice(0, 15).map(g => `<button type="button" data-copy-guidance="${escapeHtml(g.id)}" class="w-full text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-violet-400 text-[11px] cursor-pointer"><div class="text-slate-400">${escapeHtml(g.date)} ${g.author ? `· ${escapeHtml(g.author)}` : ''}</div><div class="text-slate-800 truncate">${escapeHtml(g.content)}</div></button>`).join('');
+    }
+    function bindEvents() {
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.getElementById('btnConfirmModalOk').addEventListener('click', () => {
+        closeModal('confirmModal');
+        if (typeof confirmCallback === 'function') confirmCallback();
+      });
+
+      // 로그인 게이트
+      document.getElementById('btnGoogleLogin').addEventListener('click', handleGoogleLogin);
+      document.getElementById('authGateForm').addEventListener('submit', handleAuthGateSubmit);
+      document.getElementById('btnViewerModeEnter').addEventListener('click', () => {
+        safeSetStorage(sessionStorage, SESSION_UNLOCK_KEY, '0');
+        enterAppShell(false);
+        showToast('일반 열람 모드로 접속했습니다.', 'info');
+      });
+      document.getElementById('btnSandboxDemoEnter').addEventListener('click', () => {
+        loadLocalData(); seedDemoDataIfEmpty();
+        safeSetStorage(sessionStorage, SESSION_UNLOCK_KEY, '1');
+        enterAppShell(true);
+        showToast('관리자 미리보기 체험 모드로 진입했습니다.', 'success');
+      });
+      document.getElementById('btnAdminLoginHeader').addEventListener('click', () => {
+        setupAuthGateUI();
+        document.getElementById('authGateError').classList.add('hidden');
+        openModal('authGateOverlay');
+      });
+      document.getElementById('btnLogout').addEventListener('click', handleLogout);
+
+      // 검색 / 날짜 / 필터
+      document.getElementById('btnOpenSearchBar').addEventListener('click', () => document.getElementById('searchBarWrap').classList.toggle('hidden'));
+      document.getElementById('globalSearchInput').addEventListener('input', e => { state.searchQuery = e.target.value; renderAll(); });
+      document.getElementById('btnClearSearch').addEventListener('click', () => { state.searchQuery = ''; document.getElementById('globalSearchInput').value = ''; renderAll(); });
+      document.getElementById('btnGoToday').addEventListener('click', () => { state.selectedDate = formatDate(new Date()); renderAll(); });
+      document.getElementById('btnPrevPeriod').addEventListener('click', () => {
+        if (state.viewMode === 'month') { const d = parseDate(state.selectedDate); d.setMonth(d.getMonth() - 1); state.selectedDate = formatDate(d); }
+        else state.selectedDate = addDays(state.selectedDate, state.viewMode === 'week' ? -7 : -1);
+        renderAll();
+      });
+      document.getElementById('btnNextPeriod').addEventListener('click', () => {
+        if (state.viewMode === 'month') { const d = parseDate(state.selectedDate); d.setMonth(d.getMonth() + 1); state.selectedDate = formatDate(d); }
+        else state.selectedDate = addDays(state.selectedDate, state.viewMode === 'week' ? 7 : 1);
+        renderAll();
+      });
+      document.querySelectorAll('.view-tab-btn').forEach(btn => btn.addEventListener('click', () => { state.viewMode = btn.dataset.view; renderAll(); }));
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.categoryFilter = btn.dataset.cat; renderAll(); }));
+
+      // 등록 버튼
+      ['btnAddEventCard', 'btnMobileFab'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => { if (requireAdmin('일정 등록')) openEventModal(null); });
+      });
+      document.getElementById('eventForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('일과운영 저장')) return;
+        const id = document.getElementById('eventIdInput').value || uid('ev');
+        const grades = Array.from(document.querySelectorAll('.event-grade-chk:checked')).map(c => c.value);
+        const item = {
+          id,
+          date: document.getElementById('eventDateInput').value,
+          category: document.getElementById('eventCategoryInput').value,
+          title: document.getElementById('eventTitleInput').value.trim(),
+          time: document.getElementById('eventTimeInput').value.trim(),
+          manager: document.getElementById('eventManagerInput').value.trim(),
+          grades,
+          note: document.getElementById('eventNoteInput').value.trim()
+        };
+        const idx = state.events.findIndex(x => x.id === id);
+        if (idx >= 0) state.events[idx] = item; else state.events.push(item);
+        saveCoreStateToCloud(); closeModal('eventModal'); renderAll(); showToast('일과운영을 저장했습니다.', 'success');
+      });
+
+      // 출장/보결/전달사항/학생생활지도
+      document.getElementById('btnAddTrip').addEventListener('click', () => { if (!requireAdmin('출장 등록')) return; document.getElementById('tripDateInput').value = state.selectedDate; openModal('tripModal'); });
+      document.getElementById('tripForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.trips.push({ id: uid('tr'), date: document.getElementById('tripDateInput').value, type: document.getElementById('tripTypeInput').value, name: document.getElementById('tripNameInput').value.trim(), time: document.getElementById('tripTimeInput').value.trim(), reason: document.getElementById('tripReasonInput').value.trim() });
+        saveCoreStateToCloud(); closeModal('tripModal'); renderAll(); e.target.reset();
+      });
+      document.getElementById('btnAddSub').addEventListener('click', () => { if (!requireAdmin('보결 등록')) return; document.getElementById('subDateInput').value = state.selectedDate; openModal('subModal'); });
+      document.getElementById('subForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.subs.push({ id: uid('sb'), date: document.getElementById('subDateInput').value, period: document.getElementById('subPeriodInput').value.trim(), teacher: document.getElementById('subTeacherInput').value.trim(), target: document.getElementById('subTargetInput').value.trim(), note: document.getElementById('subNoteInput').value.trim() });
+        saveCoreStateToCloud(); closeModal('subModal'); renderAll(); e.target.reset();
+      });
+      document.getElementById('btnAddMemo').addEventListener('click', () => { if (!requireAdmin('전달사항 등록')) return; document.getElementById('memoDateInput').value = state.selectedDate; openModal('memoModal'); });
+      document.getElementById('memoForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const memo = { id: uid('mm'), date: document.getElementById('memoDateInput').value, author: document.getElementById('memoAuthorInput').value.trim(), content: document.getElementById('memoContentInput').value.trim(), isGuest: false };
+        state.memos.push(memo);
+        saveMemoToCloud(memo); closeModal('memoModal'); renderAll(); e.target.reset();
+      });
+      document.getElementById('btnAddGuidance').addEventListener('click', () => {
+        if (!requireAdmin('학생생활지도 등록')) return;
+        document.getElementById('guidanceDateInput').value = state.selectedDate;
+        document.getElementById('guidanceHistoryPanel').classList.add('hidden');
+        openModal('guidanceModal');
+      });
+      document.getElementById('btnToggleGuidanceHistory').addEventListener('click', () => {
+        renderGuidanceHistory();
+        document.getElementById('guidanceHistoryPanel').classList.toggle('hidden');
+      });
+      document.getElementById('guidanceForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.guidances.push({ id: uid('gd'), date: document.getElementById('guidanceDateInput').value, author: document.getElementById('guidanceAuthorInput').value.trim(), content: document.getElementById('guidanceContentInput').value.trim() });
+        saveCoreStateToCloud(); closeModal('guidanceModal'); renderAll(); e.target.reset();
+      });
+
+      // 원클릭 복사 / 미리보기
+      document.getElementById('btnCopyNeis').addEventListener('click', () => copyTextFallback(buildDailyReportText(state.selectedDate), '나이스 업로드용 내용을 복사했습니다.'));
+      document.getElementById('btnOpenCopyPreview').addEventListener('click', openCopyPreviewModal);
+      document.getElementById('btnPreviewPrevDate').addEventListener('click', () => { state.selectedDate = addDays(state.selectedDate, -1); renderAll(); openCopyPreviewModal(); });
+      document.getElementById('btnPreviewNextDate').addEventListener('click', () => { state.selectedDate = addDays(state.selectedDate, 1); renderAll(); openCopyPreviewModal(); });
+      document.getElementById('btnCreateReportShareLink').addEventListener('click', createReportShareLink);
+      document.getElementById('btnDownloadReportHtml').addEventListener('click', downloadReportHtml);
+      document.getElementById('btnCopyPreviewText').addEventListener('click', () => copyTextFallback(document.getElementById('copyPreviewTextarea').value));
+
+      // 교육활동지원계획
+      document.getElementById('btnOpenNewsletterModal').addEventListener('click', () => {
+        document.getElementById('newsletterMonthInput').value = state.selectedDate.slice(0, 7);
+        renderNewsletterSheet();
+        openModal('newsletterModal');
+      });
+      ['newsletterMonthInput', 'newsletterIssueInput', 'newsletterDeptInput', 'newsletterTitleInput', 'newsletterGreetingInput', 'newsletterFooterInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderNewsletterSheet);
+      });
+      document.getElementById('btnNewsletterSelectAll').addEventListener('click', () => {
+        const monthIds = new Set(getNewsletterMonthEvents().map(ev => ev.id));
+        state.newsletterExcludedIds = (state.newsletterExcludedIds || []).filter(id => !monthIds.has(id));
+        renderNewsletterSheet();
+      });
+      document.getElementById('btnNewsletterDeselectAll').addEventListener('click', () => {
+        const excluded = new Set(state.newsletterExcludedIds || []);
+        getNewsletterMonthEvents().forEach(ev => excluded.add(ev.id));
+        state.newsletterExcludedIds = Array.from(excluded);
+        renderNewsletterSheet();
+      });
+      document.getElementById('newsletterEventSelectList').addEventListener('change', e => {
+        const chk = e.target.closest('.newsletter-event-chk');
+        if (!chk) return;
+        const evId = chk.dataset.evId;
+        const excluded = new Set(state.newsletterExcludedIds || []);
+        if (chk.checked) excluded.delete(evId);
+        else excluded.add(evId);
+        state.newsletterExcludedIds = Array.from(excluded);
+        renderNewsletterSheet();
+      });
+      document.getElementById('btnPrintNewsletter').addEventListener('click', printNewsletter);
+      document.getElementById('btnExportNewsletterOdt').addEventListener('click', exportNewsletterOdt);
+      document.getElementById('btnExportNewsletterDoc').addEventListener('click', exportNewsletterDoc);
+
+      // 보결·출장 보드 & 외부 입력 링크
+      document.getElementById('btnOpenSubBoardPopup').addEventListener('click', () => { if (requireAdmin('보결·출장 현황 보드 관리')) openSubBoardPopup(); });
+      document.getElementById('btnCloseSubBoardPopup').addEventListener('click', closeSubBoardPopup);
+      document.getElementById('btnOpenSubBoardImport').addEventListener('click', () => { if (requireAdmin('출장·보결 가져오기')) openModal('subBoardImportModal'); });
+      document.getElementById('btnFetchSubBoardFirebase').addEventListener('click', fetchSubBoardFromFirebase);
+      document.getElementById('btnImportSubBoardJsonTrigger').addEventListener('click', () => document.getElementById('subBoardJsonFileInput').click());
+      document.getElementById('subBoardJsonFileInput').addEventListener('change', e => {
+        const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(r.result);
+            const arr = Array.isArray(p) ? p : (Array.isArray(p.events) ? p.events : []);
+            const prev = state.subBoardEvents;
+            state.subBoardEvents = arr;
+            syncSubBoardEventsToCloud(prev, arr);
+            setSubBoardStatus(`${arr.length}건을 불러왔습니다.`);
+          } catch (_) { setSubBoardStatus('JSON 파일 형식이 올바르지 않습니다.'); }
+        };
+        r.readAsText(f);
+      });
+
+      document.getElementById('btnOpenMemoShareModal').addEventListener('click', () => {
+        activeShareLinkType = 'memo';
+        const base = location.href.startsWith('http') ? location.href.split('#')[0].split('?')[0] : 'https://example.github.io/school-log/';
+        document.getElementById('shareLinkModalTitle').textContent = '전달사항 외부 입력 링크';
+        document.getElementById('shareLinkModalDesc').textContent = '아래 링크로 접속하면 로그인 없이 전달사항을 입력할 수 있습니다.';
+        document.getElementById('shareLinkUrlInput').value = `${base}?memoToken=shared`;
+        openModal('shareLinkModal');
+      });
+      document.getElementById('btnOpenSubBoardGuestLink').addEventListener('click', () => {
+        activeShareLinkType = 'subBoard';
+        const base = location.href.startsWith('http') ? location.href.split('#')[0].split('?')[0] : 'https://example.github.io/school-log/';
+        document.getElementById('shareLinkModalTitle').textContent = '출장·보결 외부 입력 링크';
+        document.getElementById('shareLinkModalDesc').textContent = '외부 입력 화면에서는 보결 담당자 성명 입력이 관리자 전용으로 잠기며, 성명이 마스킹(*) 표시됩니다.';
+        document.getElementById('shareLinkUrlInput').value = `${base}?subBoardToken=shared`;
+        openModal('shareLinkModal');
+      });
+      document.getElementById('btnCopyShareLinkUrl').addEventListener('click', () => copyTextFallback(document.getElementById('shareLinkUrlInput').value, '외부 입력 링크가 복사되었습니다.'));
+      document.getElementById('btnPreviewShareLink').addEventListener('click', () => {
+        closeModal('shareLinkModal');
+        if (activeShareLinkType === 'memo') {
+          document.getElementById('memoGuestDate').value = state.selectedDate;
+          document.getElementById('appShell').classList.add('hidden');
+          document.getElementById('memoGuestView').classList.remove('hidden');
+        } else {
+          openSubBoardGuestView();
+        }
+      });
+      document.getElementById('btnMemoGuestClose').addEventListener('click', () => {
+        document.getElementById('memoGuestView').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+      });
+      document.getElementById('memoGuestForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const memo = { id: uid('mm'), date: document.getElementById('memoGuestDate').value, author: document.getElementById('memoGuestAuthor').value.trim(), content: document.getElementById('memoGuestContent').value.trim(), isGuest: true };
+        state.memos.push(memo);
+        saveMemoToCloud(memo); e.target.reset(); document.getElementById('memoGuestDate').value = state.selectedDate; showToast('전달사항이 등록되었습니다.', 'success');
+      });
+      document.getElementById('btnSubBoardGuestBack').addEventListener('click', () => {
+        document.getElementById('subBoardGuestView').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+      });
+
+      // 기능관리 (엑셀 / 월 삭제 / 백업)
+      document.getElementById('btnDownloadExcelTemplate').addEventListener('click', () => { if (requireAdmin('엑셀 양식 다운로드')) downloadExcelTemplate(); });
+      document.getElementById('btnUploadExcelTrigger').addEventListener('click', () => { if (requireAdmin('엑셀 일괄 등록')) document.getElementById('excelFileInput').click(); });
+      document.getElementById('excelFileInput').addEventListener('change', e => {
+        const f = e.target.files?.[0]; e.target.value = ''; if (!f || typeof XLSX === 'undefined') return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const wb = XLSX.read(r.result, { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+            let count = 0;
+            rows.slice(1).forEach(cols => {
+              if (!cols[0] || !cols[2]) return;
+              state.events.push({ id: uid('ev'), date: String(cols[0]).trim(), category: String(cols[1] || '교육활동').trim(), title: String(cols[2]).trim(), time: String(cols[3] || '').trim(), manager: String(cols[4] || '').trim(), grades: cols[5] ? String(cols[5]).split(',').map(x => x.trim()).filter(Boolean) : [], note: String(cols[6] || '').trim() });
+              count++;
+            });
+            saveCoreStateToCloud(); renderAll(); showToast(`${count}건의 일과운영을 등록했습니다.`, 'success');
+          } catch (_) { showToast('엑셀 파일을 읽지 못했습니다.', 'error'); }
+        };
+        r.readAsArrayBuffer(f);
+      });
+      document.getElementById('btnOpenMonthDeleteModal').addEventListener('click', () => {
+        if (!requireAdmin('월 단위 삭제')) return;
+        document.getElementById('monthDeleteTargetInput').value = state.selectedDate.slice(0, 7);
+        openModal('monthDeleteModal');
+      });
+      document.getElementById('btnConfirmMonthDelete').addEventListener('click', () => {
+        const ym = document.getElementById('monthDeleteTargetInput').value;
+        if (!ym) return;
+        state.events = state.events.filter(ev => !String(ev.date || '').startsWith(ym));
+        saveCoreStateToCloud(); closeModal('monthDeleteModal'); renderAll(); showToast(`${ym} 일과운영을 삭제했습니다.`, 'success');
+      });
+      document.getElementById('btnExportBackupJson').addEventListener('click', () => { if (requireAdmin('JSON 백업')) exportBackupJson(); });
+      document.getElementById('btnImportBackupJsonTrigger').addEventListener('click', () => { if (requireAdmin('JSON 복구')) document.getElementById('backupJsonFileInput').click(); });
+      document.getElementById('backupJsonFileInput').addEventListener('change', e => {
+        const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(r.result);
+            state.events = Array.isArray(p.events) ? p.events : [];
+            state.trips = Array.isArray(p.trips) ? p.trips : [];
+            state.subs = Array.isArray(p.subs) ? p.subs : [];
+            state.memos = Array.isArray(p.memos) ? p.memos : [];
+            state.guidances = Array.isArray(p.guidances) ? p.guidances : [];
+            state.subBoardEvents = Array.isArray(p.subBoardEvents) ? p.subBoardEvents : [];
+            saveLocalData(); pushAllDataToCloud(); renderAll(); showToast('백업 데이터를 복구했습니다.', 'success');
+          } catch (_) { showToast('올바른 JSON 백업 파일이 아닙니다.', 'error'); }
+        };
+        r.readAsText(f);
+      });
+
+      // 동적 클릭 이벤트 위임
+      document.addEventListener('click', e => {
+        const pick = e.target.closest('[data-pick-date]');
+        if (pick) { state.selectedDate = pick.dataset.pickDate; state.viewMode = 'day'; renderAll(); return; }
+        const copyGd = e.target.closest('[data-copy-guidance]');
+        if (copyGd) {
+          const g = state.guidances.find(x => x.id === copyGd.dataset.copyGuidance);
+          if (g) {
+            document.getElementById('guidanceContentInput').value = g.content;
+            if (!document.getElementById('guidanceAuthorInput').value.trim()) document.getElementById('guidanceAuthorInput').value = g.author || '';
+            document.getElementById('guidanceHistoryPanel').classList.add('hidden');
+            showToast('이전 내용을 복사했습니다.', 'success');
+          }
+          return;
+        }
+        const editEv = e.target.closest('[data-edit-event]');
+        if (editEv) { if (requireAdmin('일과운영 수정')) { const ev = state.events.find(x => x.id === editEv.dataset.editEvent); if (ev) openEventModal(ev); } return; }
+        const delEv = e.target.closest('[data-delete-event]');
+        if (delEv) { if (requireAdmin('일과운영 삭제')) openConfirmModal('일과운영 삭제', '이 일과운영을 삭제할까요?', () => { state.events = state.events.filter(x => x.id !== delEv.dataset.deleteEvent); saveCoreStateToCloud(); renderAll(); }); return; }
+        const delTr = e.target.closest('[data-delete-trip]');
+        if (delTr) { if (requireAdmin('출장 삭제')) { state.trips = state.trips.filter(x => x.id !== delTr.dataset.deleteTrip); saveCoreStateToCloud(); renderAll(); } return; }
+        const delSb = e.target.closest('[data-delete-sub]');
+        if (delSb) { if (requireAdmin('보결 삭제')) { state.subs = state.subs.filter(x => x.id !== delSb.dataset.deleteSub); saveCoreStateToCloud(); renderAll(); } return; }
+        const delMm = e.target.closest('[data-delete-memo]');
+        if (delMm) { if (requireAdmin('전달사항 삭제')) { const mmId = delMm.dataset.deleteMemo; state.memos = state.memos.filter(x => x.id !== mmId); deleteMemoFromCloud(mmId); renderAll(); } return; }
+        const delGd = e.target.closest('[data-delete-guidance]');
+        if (delGd) { if (requireAdmin('학생생활지도 삭제')) { state.guidances = state.guidances.filter(x => x.id !== delGd.dataset.deleteGuidance); saveCoreStateToCloud(); renderAll(); } return; }
+      });
+
+      document.getElementById('btnReportGuestCopy').addEventListener('click', () => copyTextFallback(document.getElementById('reportGuestBody').textContent));
+    }
+
+    // =========================================================================
+    // 앱 시작점
+    // =========================================================================
+    function bootstrap() {
+      bindEvents();
+      const params = new URLSearchParams(location.search);
+      if (params.has('memoToken')) {
+        loadLocalData();
+        document.getElementById('memoGuestDate').value = state.selectedDate;
+        document.getElementById('memoGuestView').classList.remove('hidden');
+        if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) startCloudSync();
+        return;
+      }
+      if (params.has('subBoardToken')) {
+        loadLocalData();
+        openSubBoardGuestView();
+        if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) startCloudSync();
+        return;
+      }
+      if (location.hash.startsWith('#reportData=')) {
+        try {
+          const data = JSON.parse(decodeBase64Url(location.hash.slice('#reportData='.length)));
+          document.getElementById('reportGuestTitle').textContent = `${data.date || ''} 교무일지`;
+          document.getElementById('reportGuestBody').textContent = data.text || '';
+          document.getElementById('reportGuestView').classList.remove('hidden');
+          return;
+        } catch (_) {}
+      }
+
+      if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
+        setupAuthGateUI();
+        enterAppShell(false);
+        startCloudSync();
+        loadSchoolLogFirebase().then(cloud => {
+          if (!cloud) return;
+          cloud.authUnsub = cloud.modules.authMod.onAuthStateChanged(cloud.auth, user => {
+            cloud.user = user || null;
+            enterAppShell(Boolean(user && isAdminEmail(user.email)));
+          });
+        }).catch(() => {});
+        return;
+      }
+      enterAppShell(safeGetStorage(sessionStorage, SESSION_UNLOCK_KEY, '') === '1');
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrap);
+    else bootstrap();
+  </script>
+</body>
+</html>
