@@ -888,7 +888,13 @@
     function maskNameForViewer(name) {
       const s = String(name || '').trim();
       if (!s || state.isAdmin) return s;
-      return s.split(/\s+/).map(p => (p.length <= 1 ? p : (p.length === 2 ? p[0] + '*' : p[0] + '*' + p.slice(2)))).join(' ');
+      const keepTokens = new Set(['전담', '특수', '보건', '미배정']);
+      return s.split(/\s+/).map(p => {
+        if (keepTokens.has(p) || /^\d+학년$/.test(p) || /^\d+반$/.test(p) || /^\d+-\d+$/.test(p)) {
+          return p;
+        }
+        return p.length <= 1 ? p : (p.length === 2 ? p[0] + '*' : p[0] + '*' + p.slice(2));
+      }).join(' ');
     }
     function isSandboxPreview() {
       try {
