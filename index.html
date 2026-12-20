@@ -949,6 +949,7 @@
           derivedTrips.push({
             id: `sb_tr_${ev.id}_${cur}`,
             source: 'subBoard',
+            subBoardEventId: ev.id,
             date: cur,
             type: ev.type || '출장',
             name: ev.name || '',
@@ -961,6 +962,8 @@
               derivedSubs.push({
                 id: `sb_sb_${ev.id}_${cur}_${p}`,
                 source: 'subBoard',
+                subBoardEventId: ev.id,
+                subBoardPeriod: Number(p),
                 date: cur,
                 period: `${p}교시`,
                 teacher: teacher || '미배정',
@@ -3077,9 +3080,45 @@
         const delEv = e.target.closest('[data-delete-event]');
         if (delEv) { if (requireAdmin('일과운영 삭제')) openConfirmModal('일과운영 삭제', '이 일과운영을 삭제할까요?', () => { state.events = state.events.filter(x => x.id !== delEv.dataset.deleteEvent); saveCoreStateToCloud(); renderAll(); }); return; }
         const delTr = e.target.closest('[data-delete-trip]');
-        if (delTr) { if (requireAdmin('출장 삭제')) { state.trips = state.trips.filter(x => x.id !== delTr.dataset.deleteTrip); saveCoreStateToCloud(); renderAll(); } return; }
+        if (delTr) {
+          if (requireAdmin('출장 삭제')) {
+            const trId = delTr.dataset.deleteTrip;
+            const target = state.trips.find(x => x.id === trId);
+            if (target && target.source === 'subBoard' && target.subBoardEventId) {
+              const prevEvents = state.subBoardEvents.slice();
+              state.subBoardEvents = state.subBoardEvents.filter(ev => ev.id !== target.subBoardEventId);
+              syncSubBoardEventsToCloud(prevEvents, state.subBoardEvents);
+            } else {
+              state.trips = state.trips.filter(x => x.id !== trId);
+              saveCoreStateToCloud();
+              renderAll();
+            }
+          }
+          return;
+        }
         const delSb = e.target.closest('[data-delete-sub]');
-        if (delSb) { if (requireAdmin('보결 삭제')) { state.subs = state.subs.filter(x => x.id !== delSb.dataset.deleteSub); saveCoreStateToCloud(); renderAll(); } return; }
+        if (delSb) {
+          if (requireAdmin('보결 삭제')) {
+            const sbId = delSb.dataset.deleteSub;
+            const target = state.subs.find(x => x.id === sbId);
+            if (target && target.source === 'subBoard' && target.subBoardEventId) {
+              const prevEvents = state.subBoardEvents.map(ev => ({ ...ev }));
+              state.subBoardEvents = state.subBoardEvents.map(ev => {
+                if (ev.id !== target.subBoardEventId) return ev;
+                const nextPeriods = (Array.isArray(ev.subPeriods) ? ev.subPeriods : []).filter(p => Number(p) !== Number(target.subBoardPeriod));
+                const nextSubs = { ...(ev.subs || {}) };
+                delete nextSubs[String(target.subBoardPeriod)];
+                return { ...ev, subPeriods: nextPeriods, subs: nextSubs, needsSub: nextPeriods.length > 0 };
+              });
+              syncSubBoardEventsToCloud(prevEvents, state.subBoardEvents);
+            } else {
+              state.subs = state.subs.filter(x => x.id !== sbId);
+              saveCoreStateToCloud();
+              renderAll();
+            }
+          }
+          return;
+        }
         const delMm = e.target.closest('[data-delete-memo]');
         if (delMm) { if (requireAdmin('전달사항 삭제')) { const mmId = delMm.dataset.deleteMemo; state.memos = state.memos.filter(x => x.id !== mmId); deleteMemoFromCloud(mmId); renderAll(); } return; }
         const delGd = e.target.closest('[data-delete-guidance]');
