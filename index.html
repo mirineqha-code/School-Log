@@ -252,7 +252,10 @@
                 <h2 class="text-sm font-extrabold text-slate-900">일과운영</h2>
                 <span id="dayEventCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">0건</span>
               </div>
-              <button id="btnAddEventCard" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">+ 추가</button>
+              <div class="flex items-center gap-1.5">
+                <button id="btnOpenFixedEvent" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-pointer">고정값</button>
+                <button id="btnAddEventCard" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">+ 추가</button>
+              </div>
             </div>
             <div id="eventListContainer" class="space-y-2"></div>
           </div>
@@ -296,6 +299,7 @@
                 </div>
                 <div class="flex items-center gap-1.5">
                   <button id="btnOpenMemoShareModal" type="button" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-bold cursor-pointer">🔗 외부 입력 링크</button>
+                  <button id="btnOpenFixedMemo" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-pointer">고정값</button>
                   <button id="btnAddMemo" type="button" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold cursor-pointer">+ 추가</button>
                 </div>
               </div>
@@ -566,6 +570,68 @@
     </div>
   </div>
 
+  <!-- 일과운영 고정값 설정 모달 -->
+  <div id="fixedEventModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">일과운영 고정값 설정</h3>
+        <button data-close-modal="fixedEventModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="fixedEventForm" class="p-5 space-y-3">
+        <p class="text-[11px] text-slate-500">여기에 저장한 내용은 매일 일과운영 목록과 교무일지 복사 내용에 자동으로 표시됩니다.</p>
+        <div>
+          <label for="fixedEventCategoryInput" class="block text-xs font-semibold text-slate-700 mb-1">분류</label>
+          <select id="fixedEventCategoryInput" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl">
+            <option value="교육활동">교육활동</option>
+            <option value="교무행정">교무행정</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div>
+          <label for="fixedEventTitleInput" class="block text-xs font-bold text-slate-700 mb-1">매일 반복 제목</label>
+          <input id="fixedEventTitleInput" type="text" placeholder="예: 아침 독서 활동 (비우고 저장하면 해제됩니다.)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="fixedEventTimeInput" type="text" placeholder="교시 / 시간 (선택)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <input id="fixedEventManagerInput" type="text" placeholder="담당자 (선택)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        </div>
+        <textarea id="fixedEventNoteInput" rows="2" placeholder="비고 / 세부내용 (선택)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btnClearFixedEvent" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">고정 해제</button>
+          <div class="flex gap-2">
+            <button data-close-modal="fixedEventModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 전달사항 고정값 설정 모달 -->
+  <div id="fixedMemoModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-extrabold text-slate-900">전달사항 고정값 설정</h3>
+        <button data-close-modal="fixedMemoModal" type="button" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="fixedMemoForm" class="p-5 space-y-3">
+        <p class="text-[11px] text-slate-500">여기에 저장한 내용은 매일 전달사항 목록과 교무일지 복사 내용에 자동으로 표시됩니다.</p>
+        <input id="fixedMemoAuthorInput" type="text" placeholder="작성자 / 부서 (선택)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+        <div>
+          <label for="fixedMemoContentInput" class="block text-xs font-bold text-slate-700 mb-1">매일 반복 내용</label>
+          <textarea id="fixedMemoContentInput" rows="4" placeholder="매일 반복 표시할 전달사항 내용을 입력하세요. (비우고 저장하면 해제됩니다.)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btnClearFixedMemo" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">고정 해제</button>
+          <div class="flex gap-2">
+            <button data-close-modal="fixedMemoModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">취소</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 학생생활지도 고정값 설정 모달 -->
   <div id="fixedGuidanceModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
@@ -748,17 +814,17 @@
     // 1. 공통 Firebase 설정 & 관리자 이메일
     // =========================================================================
     const SHARED_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDYKCb0F2Qv_ExYbp8F98c6q1vYg_Li2-Q",
-  authDomain: "school-log-47970.firebaseapp.com",
-  projectId: "school-log-47970",
-  storageBucket: "school-log-47970.firebasestorage.app",
-  messagingSenderId: "698599253795",
-  appId: "1:698599253795:web:6037f7720e47d28746ce96"
+  apiKey: "AIzaSyBHSCkSGVqRX_GP1xeKf6SoTNY7hFuH-tU",
+  authDomain: "school-log-4afd5.firebaseapp.com",
+  projectId: "school-log-4afd5",
+  storageBucket: "school-log-4afd5.firebasestorage.app",
+  messagingSenderId: "159178833015",
+  appId: "1:159178833015:web:4f08527f91f97e7ee35a72"
     };
     const SCHOOL_LOG_FIREBASE_CONFIG = SHARED_FIREBASE_CONFIG;
     const SUB_BOARD_FIREBASE_CONFIG = SHARED_FIREBASE_CONFIG;
     // 비밀번호 전용 로그인 시 첫 번째 이메일(ADMIN_EMAILS[0])을 자동으로 사용합니다.
-    const ADMIN_EMAILS = ['admin@wirim-p.gne.go.kr'];
+    const ADMIN_EMAILS = ['chief@wirim-p.gne.go.kr'];
 
     const STORAGE_KEY = 'smart_school_log_data_v2';
     const ADMIN_PW_KEY = 'smart_school_log_admin_pw_v2';
@@ -775,6 +841,8 @@
       subs: [],
       memos: [],
       guidances: [],
+      fixedEvent: { category: '교육활동', title: '', time: '', manager: '', note: '' },
+      fixedMemo: { author: '', content: '' },
       fixedGuidance: { author: '', content: '' },
       subBoardEvents: [],
       newsletterExcludedIds: [],
@@ -786,7 +854,7 @@
     let firebaseRuntime = null;
     let cloudUnsubscribers = [];
     let cloudReady = false;
-
+    let guidanceCollectionAvailable = true;
     // =========================================================================
     // 2. 공통 유틸리티 (날짜 / 저장소 / 이스케이프 / 토스트 / 모달 / 복사)
     // =========================================================================
@@ -899,8 +967,72 @@
     function isSandboxPreview() {
       try {
         if (window.self !== window.top) return true;
-        return location.href.startsWith('blob:') || location.href.startsWith('about:');
+        return (
+          location.href.startsWith('blob:') ||
+          location.href.startsWith('about:') ||
+          location.hostname.endsWith('.scf.usercontent.goog')
+        );
       } catch (_) { return true; }
+    }
+    function sortByOrder(list) {
+      return (Array.isArray(list) ? list : []).slice().sort((a, b) => {
+        const oa = typeof a?.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
+        const ob = typeof b?.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
+        if (oa !== ob) return oa - ob;
+        return String(a?.id || '').localeCompare(String(b?.id || ''));
+      });
+    }
+    async function moveItemInDate(listName, itemId, direction) {
+      if (!requireAdmin('순서 변경')) return;
+      const list = state[listName];
+      if (!Array.isArray(list)) return;
+      const target = list.find(x => x && x.id === itemId);
+      if (!target) return;
+      const targetDate = target.date;
+      const dayItems = sortByOrder(list.filter(x => x && x.date === targetDate));
+      const idx = dayItems.findIndex(x => x.id === itemId);
+      const swapIdx = idx + direction;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= dayItems.length) return;
+
+      const tmp = dayItems[idx];
+      dayItems[idx] = dayItems[swapIdx];
+      dayItems[swapIdx] = tmp;
+
+      const orderMap = new Map();
+      dayItems.forEach((item, i) => {
+        item.order = i;
+        orderMap.set(item.id, item);
+      });
+
+      if (listName === 'events') {
+        const firstDayIdx = list.findIndex(x => x && x.date === targetDate);
+        const others = list.filter(x => !x || x.date !== targetDate);
+        const insertAt = firstDayIdx >= 0 ? Math.min(firstDayIdx, others.length) : others.length;
+        others.splice(insertAt, 0, ...dayItems);
+        state.events = others;
+        renderAll();
+        await saveCoreStateToCloud();
+        return;
+      }
+
+      saveLocalData();
+      renderAll();
+
+      const itemA = orderMap.get(dayItems[idx].id);
+      const itemB = orderMap.get(dayItems[swapIdx].id);
+      if (listName === 'memos') {
+        for (const item of dayItems) {
+          if (item) await saveMemoToCloud(item);
+        }
+      } else if (listName === 'guidances') {
+        if (!guidanceCollectionAvailable) {
+          await saveCoreStateToCloud();
+        } else {
+          for (const item of [itemA, itemB, ...dayItems.filter(x => x !== itemA && x !== itemB)]) {
+            if (item) await saveGuidanceToCloud(item);
+          }
+        }
+      }
     }
 
     // =========================================================================
@@ -991,6 +1123,12 @@
         state.subs = Array.isArray(p.subs) ? p.subs : [];
         state.memos = Array.isArray(p.memos) ? p.memos : [];
         state.guidances = Array.isArray(p.guidances) ? p.guidances : [];
+        state.fixedEvent = (p.fixedEvent && typeof p.fixedEvent === 'object')
+          ? { category: String(p.fixedEvent.category || '교육활동'), title: String(p.fixedEvent.title || ''), time: String(p.fixedEvent.time || ''), manager: String(p.fixedEvent.manager || ''), note: String(p.fixedEvent.note || '') }
+          : { category: '교육활동', title: '', time: '', manager: '', note: '' };
+        state.fixedMemo = (p.fixedMemo && typeof p.fixedMemo === 'object')
+          ? { author: String(p.fixedMemo.author || ''), content: String(p.fixedMemo.content || '') }
+          : { author: '', content: '' };
         state.fixedGuidance = (p.fixedGuidance && typeof p.fixedGuidance === 'object')
           ? { author: String(p.fixedGuidance.author || ''), content: String(p.fixedGuidance.content || '') }
           : { author: '', content: '' };
@@ -1006,6 +1144,8 @@
         subs: state.subs,
         memos: state.memos,
         guidances: state.guidances,
+        fixedEvent: state.fixedEvent,
+        fixedMemo: state.fixedMemo,
         fixedGuidance: state.fixedGuidance,
         subBoardEvents: state.subBoardEvents
       }));
@@ -1025,6 +1165,8 @@
           trips: state.trips.filter(t => t && t.source !== 'subBoard'),
           subs: state.subs.filter(s => s && s.source !== 'subBoard'),
           guidances: state.guidances,
+          fixedEvent: state.fixedEvent,
+          fixedMemo: state.fixedMemo,
           fixedGuidance: state.fixedGuidance,
           updatedAt: Date.now()
         }, { merge: true });
@@ -1059,13 +1201,23 @@
       saveLocalData();
       if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG) || !state.isAdmin) return;
       try {
-        updateCloudSyncBadge('syncing', '삭제 중...');
         const cloud = await loadSchoolLogFirebase();
+        // Firebase에 실제 관리자 계정으로 로그인되지 않은 상태(미리보기 체험 등)에서는 원격 삭제를 건너뜁니다.
+        if (!cloud?.auth?.currentUser) {
+          updateCloudSyncBadge('local', '기기 저장 (체험 모드)');
+          return;
+        }
+        updateCloudSyncBadge('syncing', '삭제 중...');
         const { doc, deleteDoc } = cloud.modules.fsMod;
         const ref = doc(cloud.db, 'artifacts', SCHOOL_LOG_FIREBASE_CONFIG.projectId, 'public', 'data', 'school_log_memos', memoId);
         await deleteDoc(ref);
         updateCloudSyncBadge('synced', '실시간 동기화');
       } catch (err) {
+        if (err?.code === 'permission-denied') {
+          updateCloudSyncBadge('error', '권한 오류');
+          showToast('Firestore 보안 규칙에 전달사항 삭제 권한이 없습니다.', 'warning');
+          return;
+        }
         console.error('전달사항 Firestore 삭제 오류:', err);
         updateCloudSyncBadge('error', '동기화 오류');
       }
@@ -1075,6 +1227,10 @@
     async function saveGuidanceToCloud(guidance) {
       saveLocalData();
       if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) return;
+      if (!guidanceCollectionAvailable) {
+        if (state.isAdmin) await saveCoreStateToCloud();
+        return;
+      }
       try {
         updateCloudSyncBadge('syncing', '저장 중...');
         const cloud = await loadSchoolLogFirebase();
@@ -1083,6 +1239,16 @@
         await setDoc(ref, { ...guidance, updatedAt: Date.now() });
         updateCloudSyncBadge('synced', '실시간 동기화');
       } catch (err) {
+        if (err?.code === 'permission-denied') {
+          guidanceCollectionAvailable = false;
+          if (state.isAdmin) {
+            await saveCoreStateToCloud();
+            showToast('학생생활지도를 기본 문서에 저장했습니다.', 'info');
+            return;
+          }
+          showToast('Firestore 권한 설정이 필요합니다. (기기 저장됨)', 'warning');
+          return;
+        }
         console.error('학생생활지도 Firestore 저장 오류:', err);
         updateCloudSyncBadge('error', '동기화 오류');
         showToast('학생생활지도 클라우드 저장에 실패했습니다.', 'error');
@@ -1093,6 +1259,10 @@
     async function deleteGuidanceFromCloud(guidanceId) {
       saveLocalData();
       if (!isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG) || !state.isAdmin) return;
+      if (!guidanceCollectionAvailable) {
+        await saveCoreStateToCloud();
+        return;
+      }
       try {
         updateCloudSyncBadge('syncing', '삭제 중...');
         const cloud = await loadSchoolLogFirebase();
@@ -1101,6 +1271,11 @@
         await deleteDoc(ref);
         updateCloudSyncBadge('synced', '실시간 동기화');
       } catch (err) {
+        if (err?.code === 'permission-denied') {
+          guidanceCollectionAvailable = false;
+          await saveCoreStateToCloud();
+          return;
+        }
         console.error('학생생활지도 Firestore 삭제 오류:', err);
         updateCloudSyncBadge('error', '동기화 오류');
       }
@@ -1179,6 +1354,16 @@
         const cloud = await loadSchoolLogFirebase();
         const { doc, collection, onSnapshot } = cloud.modules.fsMod;
         const pid = SCHOOL_LOG_FIREBASE_CONFIG.projectId;
+        const handleMissingDb = (err) => {
+          const msg = String(err?.message || '');
+          if (err?.code === 'not-found' || msg.includes('does not exist')) {
+            stopCloudSync();
+            updateCloudSyncBadge('local', '기기 저장 (DB 미생성)');
+            showToast('Firestore (default) 데이터베이스가 아직 생성되지 않았습니다. 기기 저장 모드로 동작합니다.', 'warning');
+            return true;
+          }
+          return false;
+        };
 
         // 1) 핵심 교무일지 데이터 실시간 수신
         const unsubCore = onSnapshot(
@@ -1191,6 +1376,21 @@
               state.subs = Array.isArray(data.subs) ? data.subs : [];
               if (!state.guidances.length && Array.isArray(data.guidances)) {
                 state.guidances = data.guidances;
+              }
+              if (data.fixedEvent && typeof data.fixedEvent === 'object') {
+                state.fixedEvent = {
+                  category: String(data.fixedEvent.category || '교육활동'),
+                  title: String(data.fixedEvent.title || ''),
+                  time: String(data.fixedEvent.time || ''),
+                  manager: String(data.fixedEvent.manager || ''),
+                  note: String(data.fixedEvent.note || '')
+                };
+              }
+              if (data.fixedMemo && typeof data.fixedMemo === 'object') {
+                state.fixedMemo = {
+                  author: String(data.fixedMemo.author || ''),
+                  content: String(data.fixedMemo.content || '')
+                };
               }
               if (data.fixedGuidance && typeof data.fixedGuidance === 'object') {
                 state.fixedGuidance = {
@@ -1205,6 +1405,7 @@
             updateCloudSyncBadge('synced', '실시간 동기화');
           },
           err => {
+            if (handleMissingDb(err)) return;
             console.error('school_log_state 수신 오류:', err);
             updateCloudSyncBadge('error', '수신 오류');
           }
@@ -1216,26 +1417,35 @@
           snap => {
             const list = [];
             snap.forEach(d => list.push({ ...d.data(), id: d.id }));
-            list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
-            state.memos = list;
+            state.memos = sortByOrder(list);
             saveLocalData();
             renderAll();
           },
-          err => console.error('school_log_memos 수신 오류:', err)
+          err => {
+            if (handleMissingDb(err)) return;
+            console.error('school_log_memos 수신 오류:', err);
+          }
         );
 
         // 2-1) 학생생활지도 실시간 수신
         const unsubGuidances = onSnapshot(
           collection(cloud.db, 'artifacts', pid, 'public', 'data', 'school_log_guidances'),
           snap => {
+            guidanceCollectionAvailable = true;
             const list = [];
             snap.forEach(d => list.push({ ...d.data(), id: d.id }));
-            list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
-            state.guidances = list;
+            state.guidances = sortByOrder(list);
             saveLocalData();
             renderAll();
           },
-          err => console.error('school_log_guidances 수신 오류:', err)
+          err => {
+            if (handleMissingDb(err)) return;
+            if (err?.code === 'permission-denied') {
+              guidanceCollectionAvailable = false;
+              return;
+            }
+            console.error('school_log_guidances 수신 오류:', err);
+          }
         );
 
         // 3) 출장·보결 현황 보드 실시간 수신 (자동 반영)
@@ -1254,7 +1464,10 @@
             try { popupFrame?.contentWindow?.postMessage(msg, '*'); } catch (_) {}
             try { guestFrame?.contentWindow?.postMessage(msg, '*'); } catch (_) {}
           },
-          err => console.error('school_sub_events 수신 오류:', err)
+          err => {
+            if (handleMissingDb(err)) return;
+            console.error('school_sub_events 수신 오류:', err);
+          }
         );
 
         cloudUnsubscribers = [unsubCore, unsubMemos, unsubGuidances, unsubSubBoard];
@@ -1369,8 +1582,29 @@
           document.getElementById('authGatePassword').value = '';
           enterAppShell(isAdm);
           showToast(isAdm ? '관리자 계정으로 로그인했습니다.' : '일반 열람 모드로 로그인했습니다.', 'success');
-        } catch (_) {
-          showAuthError('관리자 비밀번호가 올바르지 않습니다.');
+        } catch (err) {
+          const code = err?.code || '';
+          if (code === 'auth/permission-denied-on-the-service') {
+            if (!isSandboxPreview()) {
+              console.error('관리자 로그인 오류:', err);
+            }
+            showAuthError(`API 키의 웹사이트 제한사항 때문에 현재 주소에서는 로그인이 차단되었습니다. (${code}) — 실제 배포 주소(yeongq.github.io)에서 테스트하거나, 아래 '미리보기 바로 체험' 버튼을 이용해 주세요.`);
+          } else {
+            console.error('관리자 로그인 오류:', err);
+            if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+              showAuthError(`비밀번호 또는 계정이 일치하지 않습니다. (${code}) — Firebase Users에 ${adminEmail} 계정이 등록되어 있는지 확인하세요.`);
+            } else if (code === 'auth/user-not-found') {
+              showAuthError(`등록되지 않은 관리자 이메일입니다: ${adminEmail} (${code})`);
+            } else if (code === 'auth/operation-not-allowed') {
+              showAuthError(`Firebase 콘솔에서 이메일/비밀번호 로그인이 꺼져 있습니다. (${code})`);
+            } else if (code === 'auth/too-many-requests') {
+              showAuthError(`로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요. (${code})`);
+            } else if (code === 'auth/network-request-failed') {
+              showAuthError(`네트워크 오류가 발생했습니다. 인터넷 연결 또는 미리보기 환경 제한을 확인해 주세요. (${code})`);
+            } else {
+              showAuthError(`로그인 실패: ${code || err?.message || '알 수 없는 오류'}`);
+            }
+          }
         }
         return;
       }
@@ -1411,8 +1645,8 @@
       document.getElementById('appShell').classList.remove('hidden');
 
       const adminBtnIds = [
-        'btnAddEventCard', 'btnAddTrip', 'btnAddSub',
-        'btnAddMemo', 'btnOpenFixedGuidance', 'btnAddGuidance', 'btnOpenSubBoardImport',
+        'btnOpenFixedEvent', 'btnAddEventCard', 'btnAddTrip', 'btnAddSub',
+        'btnOpenFixedMemo', 'btnAddMemo', 'btnOpenFixedGuidance', 'btnAddGuidance', 'btnOpenSubBoardImport',
         'btnOpenSubBoardPopup', 'adminToolsCard', 'btnLogout', 'btnMobileFab'
       ];
       adminBtnIds.forEach(id => {
@@ -1435,11 +1669,29 @@
       return String(text || '').toLowerCase().includes(q);
     }
     function getDateEvents(dateStr) {
-      return state.events.filter(ev => {
+      return sortByOrder(state.events.filter(ev => {
         if (ev.date !== dateStr) return false;
         if (state.categoryFilter !== '전체' && ev.category !== state.categoryFilter) return false;
         return matchesSearch(`${ev.title} ${ev.manager} ${ev.note} ${(ev.grades || []).join(' ')}`);
-      });
+      }));
+    }
+    // 일간·주간·월간 공통으로 고정값(state.fixedEvent) 필터링 결과를 반환합니다.
+    function getVisibleFixedEvent() {
+      const fe = state.fixedEvent || {};
+      const title = String(fe.title || '').trim();
+      if (!title) return null;
+      const category = String(fe.category || '교육활동');
+      const time = String(fe.time || '').trim();
+      const manager = String(fe.manager || '').trim();
+      const note = String(fe.note || '').trim();
+      if (state.categoryFilter !== '전체' && category !== state.categoryFilter) return null;
+      if (!matchesSearch(`${title} ${manager} ${note} ${category}`)) return null;
+      return { isFixed: true, category, title, time, manager, note };
+    }
+    function getDateEventsWithFixed(dateStr) {
+      const fe = getVisibleFixedEvent();
+      const evs = getDateEvents(dateStr);
+      return fe ? [fe, ...evs] : evs;
     }
     function renderAll() {
       const d = parseDate(state.selectedDate);
@@ -1476,10 +1728,27 @@
     }
     function renderDayView() {
       const evs = getDateEvents(state.selectedDate);
-      document.getElementById('dayEventCountBadge').textContent = `${evs.length}건`;
-      document.getElementById('eventListContainer').innerHTML = evs.length === 0
+      const fe = getVisibleFixedEvent();
+      const showFixedEvent = Boolean(fe);
+      const totalEventCount = evs.length + (showFixedEvent ? 1 : 0);
+      document.getElementById('dayEventCountBadge').textContent = `${totalEventCount}건`;
+      const fixedEventCardHtml = showFixedEvent
+        ? `<div class="p-3 rounded-xl border border-indigo-300/80 bg-indigo-50/70 flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">${escapeHtml(fe.category)}</span>
+                <span class="text-[10px] font-bold text-indigo-700">(매일 고정)</span>
+                <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(fe.title)}</span>
+                ${fe.time ? `<span class="text-[11px] text-slate-500">· ${escapeHtml(fe.time)}</span>` : ''}
+              </div>
+              ${(fe.manager || fe.note) ? `<div class="text-[11px] text-slate-500">${fe.manager ? `담당: ${escapeHtml(fe.manager)} ` : ''}${fe.note ? `· ${escapeHtml(fe.note)}` : ''}</div>` : ''}
+            </div>
+            ${state.isAdmin ? `<button type="button" id="btnEditFixedEventInline" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[10px] font-bold cursor-pointer shrink-0">수정</button>` : ''}
+          </div>`
+        : '';
+      document.getElementById('eventListContainer').innerHTML = totalEventCount === 0
         ? '<div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">등록된 일과운영이 없습니다.</div>'
-        : evs.map(ev => `
+        : fixedEventCardHtml + evs.map((ev, idx) => `
           <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-start justify-between gap-2">
             <div class="min-w-0 space-y-0.5">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -1493,7 +1762,7 @@
                 ${ev.note ? `· ${escapeHtml(ev.note)}` : ''}
               </div>
             </div>
-            ${state.isAdmin ? `<div class="flex items-center gap-1 shrink-0"><button type="button" data-edit-event="${escapeHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold cursor-pointer">수정</button><button type="button" data-delete-event="${escapeHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-bold cursor-pointer">삭제</button></div>` : ''}
+            ${state.isAdmin ? `<div class="flex items-center gap-1 shrink-0"><button type="button" data-move-event="${escapeHtml(ev.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" title="위로 이동">▲</button><button type="button" data-move-event="${escapeHtml(ev.id)}" data-dir="1" ${idx === evs.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" title="아래로 이동">▼</button><button type="button" data-edit-event="${escapeHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold cursor-pointer">수정</button><button type="button" data-delete-event="${escapeHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-bold cursor-pointer">삭제</button></div>` : ''}
           </div>`).join('');
 
       const trips = state.trips.filter(t => t.date === state.selectedDate && matchesSearch(`${t.name} ${t.type} ${t.reason}`));
@@ -1514,20 +1783,33 @@
             ${state.isAdmin ? `<button type="button" data-delete-sub="${escapeHtml(s.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
           </div>`).join('');
 
-      const memos = state.memos.filter(m => m.date === state.selectedDate && matchesSearch(`${m.author} ${m.content}`));
-      document.getElementById('dayMemoCountBadge').textContent = `${memos.length}건`;
-      document.getElementById('memoListContainer').innerHTML = memos.length === 0
+      const memos = sortByOrder(state.memos.filter(m => m.date === state.selectedDate && matchesSearch(`${m.author} ${m.content}`)));
+      const fixedMemoContent = String(state.fixedMemo?.content || '').trim();
+      const fixedMemoAuthor = String(state.fixedMemo?.author || '').trim();
+      const showFixedMemo = Boolean(fixedMemoContent && matchesSearch(`${fixedMemoAuthor} ${fixedMemoContent}`));
+      const totalMemoCount = memos.length + (showFixedMemo ? 1 : 0);
+      document.getElementById('dayMemoCountBadge').textContent = `${totalMemoCount}건`;
+      const fixedMemoCardHtml = showFixedMemo
+        ? `<div class="p-2.5 rounded-xl bg-amber-100/60 border border-amber-300/80 flex items-start justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold text-amber-800 mb-0.5">${fixedMemoAuthor ? `${escapeHtml(fixedMemoAuthor)} ` : ''}(매일 고정)</div>
+              <div class="text-slate-800 whitespace-pre-line">${escapeHtml(fixedMemoContent)}</div>
+            </div>
+            ${state.isAdmin ? `<button type="button" id="btnEditFixedMemoInline" class="text-amber-700 text-[10px] font-bold cursor-pointer shrink-0">수정</button>` : ''}
+          </div>`
+        : '';
+      document.getElementById('memoListContainer').innerHTML = totalMemoCount === 0
         ? '<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">전달사항이 없습니다.</div>'
-        : memos.map(m => `
+        : fixedMemoCardHtml + memos.map((m, idx) => `
           <div class="p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/70 flex items-start justify-between gap-2 text-xs">
             <div class="min-w-0">
               ${m.author ? `<div class="text-[10px] font-bold text-amber-800 mb-0.5">${escapeHtml(m.author)}${m.isGuest ? ' (외부)' : ''}</div>` : ''}
               <div class="text-slate-800 whitespace-pre-line">${escapeHtml(m.content)}</div>
             </div>
-            ${state.isAdmin ? `<button type="button" data-delete-memo="${escapeHtml(m.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
+            ${state.isAdmin ? `<div class="flex items-center gap-1 shrink-0"><button type="button" data-move-memo="${escapeHtml(m.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-white border border-amber-200 text-amber-700 text-[10px] font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" title="위로 이동">▲</button><button type="button" data-move-memo="${escapeHtml(m.id)}" data-dir="1" ${idx === memos.length - 1 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-white border border-amber-200 text-amber-700 text-[10px] font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" title="아래로 이동">▼</button><button type="button" data-delete-memo="${escapeHtml(m.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer pl-0.5">✕</button></div>` : ''}
           </div>`).join('');
 
-      const gds = state.guidances.filter(g => g.date === state.selectedDate && matchesSearch(`${g.author} ${g.content}`));
+      const gds = sortByOrder(state.guidances.filter(g => g.date === state.selectedDate && matchesSearch(`${g.author} ${g.content}`)));
       const fixedContent = String(state.fixedGuidance?.content || '').trim();
       const fixedAuthor = String(state.fixedGuidance?.author || '').trim();
       const showFixed = Boolean(fixedContent && matchesSearch(`${fixedAuthor} ${fixedContent}`));
@@ -1542,13 +1824,13 @@
             ${state.isAdmin ? `<button type="button" id="btnEditFixedGuidanceInline" class="text-violet-700 text-[10px] font-bold cursor-pointer shrink-0">수정</button>` : ''}
           </div>`
         : '';
-      const normalGuidanceHtml = gds.map(g => `
+      const normalGuidanceHtml = gds.map((g, idx) => `
           <div class="p-2.5 rounded-xl bg-violet-50/50 border border-violet-200/70 flex items-start justify-between gap-2 text-xs">
             <div class="min-w-0">
               ${g.author ? `<div class="text-[10px] font-bold text-violet-800 mb-0.5">${escapeHtml(g.author)}${g.isGuest ? ' (외부)' : ''}</div>` : ''}
               <div class="text-slate-800 whitespace-pre-line">${escapeHtml(g.content)}</div>
             </div>
-            ${state.isAdmin ? `<button type="button" data-delete-guidance="${escapeHtml(g.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer">✕</button>` : ''}
+            ${state.isAdmin ? `<div class="flex items-center gap-1 shrink-0"><button type="button" data-move-guidance="${escapeHtml(g.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-white border border-violet-200 text-violet-700 text-[10px] font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" title="위로 이동">▲</button><button type="button" data-move-guidance="${escapeHtml(g.id)}" data-dir="1" ${idx === gds.length - 1 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-white border border-violet-200 text-violet-700 text-[10px] font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" title="아래로 이동">▼</button><button type="button" data-delete-guidance="${escapeHtml(g.id)}" class="text-rose-500 text-[10px] font-bold cursor-pointer pl-0.5">✕</button></div>` : ''}
           </div>`).join('');
       document.getElementById('guidanceListContainer').innerHTML = totalGuidanceCount === 0
         ? '<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">학생생활지도 내용이 없습니다.</div>'
@@ -1561,7 +1843,7 @@
         const ds = addDays(sun, i);
         const dt = parseDate(ds);
         const dow = dt.getDay();
-        const evs = getDateEvents(ds);
+        const evs = getDateEventsWithFixed(ds);
         const isSelected = ds === state.selectedDate;
         const dayColorCls = isSelected ? 'text-indigo-700' : (dow === 6 ? 'text-blue-600' : (dow === 0 ? 'text-rose-600' : 'text-slate-800'));
         return `<div data-pick-date="${ds}" class="p-3 rounded-xl border ${isSelected ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-slate-50'} hover:bg-indigo-50/50 cursor-pointer flex flex-col sm:flex-row sm:items-start gap-2.5 transition">
@@ -1572,8 +1854,9 @@
           <div class="flex-1 min-w-0 space-y-1.5">
             ${evs.length === 0
               ? '<div class="text-[11px] text-slate-400 py-0.5">등록된 일과운영이 없습니다.</div>'
-              : evs.map(ev => `<div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 flex flex-wrap items-center gap-1.5 text-xs">
-                  <span class="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">${escapeHtml(ev.category)}</span>
+              : evs.map(ev => `<div class="px-2.5 py-1.5 rounded-lg ${ev.isFixed ? 'bg-indigo-50/70 border border-indigo-200' : 'bg-white border border-slate-200'} flex flex-wrap items-center gap-1.5 text-xs">
+                  <span class="px-1.5 py-0.5 rounded-full ${ev.isFixed ? 'bg-indigo-100 text-indigo-800' : 'bg-indigo-50 text-indigo-700'} text-[10px] font-bold shrink-0">${escapeHtml(ev.category)}</span>
+                  ${ev.isFixed ? '<span class="text-[10px] font-bold text-indigo-700 shrink-0">(매일 고정)</span>' : ''}
                   <span class="font-bold text-slate-900">${escapeHtml(ev.title)}</span>
                   ${ev.time ? `<span class="text-[11px] text-slate-500">· ${escapeHtml(ev.time)}</span>` : ''}
                   ${ev.manager ? `<span class="text-[11px] text-slate-400 ml-auto">${escapeHtml(ev.manager)}</span>` : ''}
@@ -1593,11 +1876,11 @@
         const cur = new Date(y, m, 1 - firstDow + i);
         const ds = formatDate(cur);
         const inM = cur.getMonth() === m;
-        const evs = inM ? getDateEvents(ds) : [];
+        const evs = inM ? getDateEventsWithFixed(ds) : [];
         if (i % 7 === 0) cells += '<tr>';
         cells += `<td data-pick-date="${ds}" class="align-top p-1.5 border border-slate-200 min-w-[90px] h-20 cursor-pointer ${inM ? 'bg-white hover:bg-indigo-50/30' : 'bg-slate-50 text-slate-300'}">
           <div class="text-[11px] font-bold">${cur.getDate()}</div>
-          ${evs.slice(0, 2).map(ev => `<div class="mt-0.5 px-1 py-0.5 rounded bg-indigo-50 text-indigo-800 text-[10px] truncate">${escapeHtml(ev.title)}</div>`).join('')}
+          ${evs.slice(0, 2).map(ev => `<div class="mt-0.5 px-1 py-0.5 rounded ${ev.isFixed ? 'bg-indigo-100 text-indigo-900 font-semibold' : 'bg-indigo-50 text-indigo-800'} text-[10px] truncate">${ev.isFixed ? '[고정] ' : ''}${escapeHtml(ev.title)}</div>`).join('')}
           ${evs.length > 2 ? `<div class="text-[9px] text-indigo-600 font-bold">+${evs.length - 2}건</div>` : ''}
         </td>`;
         if (i % 7 === 6) cells += '</tr>';
@@ -1611,19 +1894,31 @@
     function buildDailyReportText(dateStr) {
       const d = parseDate(dateStr);
       const header = `[${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS_KO[d.getDay()]}) 교무일지]`;
-      const evs = state.events.filter(e => e.date === dateStr);
+      const evs = sortByOrder(state.events.filter(e => e.date === dateStr));
       const trips = state.trips.filter(t => t.date === dateStr);
       const subs = state.subs.filter(s => s.date === dateStr);
-      const memos = state.memos.filter(m => m.date === dateStr);
-      const gds = state.guidances.filter(g => g.date === dateStr);
+      const memos = sortByOrder(state.memos.filter(m => m.date === dateStr));
+      const gds = sortByOrder(state.guidances.filter(g => g.date === dateStr));
       const lines = [header, '', '1. 일과운영'];
-      lines.push(...(evs.length ? evs.map(e => `- ${e.title}${e.time ? ` (${e.time})` : ''}${e.manager ? ` [${e.manager}]` : ''}`) : ['- 없음']));
+      const evLines = [];
+      if (String(state.fixedEvent?.title || '').trim()) {
+        const fe = state.fixedEvent;
+        evLines.push(`- ${fe.title.trim()}${fe.time ? ` (${fe.time.trim()})` : ''}${fe.manager ? ` [${fe.manager.trim()}]` : ''}`);
+      }
+      evs.forEach(e => evLines.push(`- ${e.title}${e.time ? ` (${e.time})` : ''}${e.manager ? ` [${e.manager}]` : ''}`));
+      lines.push(...(evLines.length ? evLines : ['- 없음']));
       lines.push('', '2. 출장·연수');
       lines.push(...(trips.length ? trips.map(t => `- ${maskNameForViewer(t.name)} (${t.type}${t.time ? `, ${t.time}` : ''})${t.reason ? `: ${t.reason}` : ''}`) : ['- 없음']));
       lines.push('', '3. 보결');
       lines.push(...(subs.length ? subs.map(s => `- ${s.period} ${maskNameForViewer(s.teacher)}${s.target ? ` (원담당: ${maskNameForViewer(s.target)})` : ''}`) : ['- 없음']));
       lines.push('', '4. 전달사항');
-      lines.push(...(memos.length ? memos.map(m => `- ${m.author ? `[${m.author}] ` : ''}${m.content}`) : ['- 없음']));
+      const mmLines = [];
+      if (String(state.fixedMemo?.content || '').trim()) {
+        const ma = String(state.fixedMemo.author || '').trim();
+        mmLines.push(`- ${ma ? `[${ma}] ` : ''}${state.fixedMemo.content.trim()}`);
+      }
+      memos.forEach(m => mmLines.push(`- ${m.author ? `[${m.author}] ` : ''}${m.content}`));
+      lines.push(...(mmLines.length ? mmLines : ['- 없음']));
       lines.push('', '5. 학생생활지도');
       const gdLines = [];
       if (String(state.fixedGuidance?.content || '').trim()) {
@@ -2638,7 +2933,7 @@
     }
     function exportBackupJson() {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, trips: state.trips, subs: state.subs, memos: state.memos, guidances: state.guidances, fixedGuidance: state.fixedGuidance, subBoardEvents: state.subBoardEvents }, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, trips: state.trips, subs: state.subs, memos: state.memos, guidances: state.guidances, fixedEvent: state.fixedEvent, fixedMemo: state.fixedMemo, fixedGuidance: state.fixedGuidance, subBoardEvents: state.subBoardEvents }, null, 2)], { type: 'application/json' }));
       a.download = `스마트교무일지_백업_${formatDate(new Date())}.json`;
       a.click();
       showToast('JSON 백업을 저장했습니다.', 'success');
@@ -2724,111 +3019,97 @@
       document.getElementById('btnAdminLoginHeader').addEventListener('click', () => {
         setupAuthGateUI();
         document.getElementById('authGateError').classList.add('hidden');
-        openModal('authGateOverlay');
+        document.getElementById('authGateOverlay').classList.remove('hidden');
       });
       document.getElementById('btnLogout').addEventListener('click', handleLogout);
 
-      // 검색 / 날짜 / 필터
+      // 상단 컨트롤
       document.getElementById('btnOpenSearchBar').addEventListener('click', () => document.getElementById('searchBarWrap').classList.toggle('hidden'));
       document.getElementById('globalSearchInput').addEventListener('input', e => { state.searchQuery = e.target.value; renderAll(); });
       document.getElementById('btnClearSearch').addEventListener('click', () => { state.searchQuery = ''; document.getElementById('globalSearchInput').value = ''; renderAll(); });
-      document.getElementById('btnGoToday').addEventListener('click', () => { state.selectedDate = formatDate(new Date()); renderAll(); });
+      document.querySelectorAll('.view-tab-btn').forEach(btn => btn.addEventListener('click', () => { state.viewMode = btn.dataset.view; renderAll(); }));
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.categoryFilter = btn.dataset.cat; renderAll(); }));
       document.getElementById('btnPrevPeriod').addEventListener('click', () => {
-        if (state.viewMode === 'month') { const d = parseDate(state.selectedDate); d.setMonth(d.getMonth() - 1); state.selectedDate = formatDate(d); }
-        else state.selectedDate = addDays(state.selectedDate, state.viewMode === 'week' ? -7 : -1);
+        if (state.viewMode === 'day') state.selectedDate = addDays(state.selectedDate, -1);
+        else if (state.viewMode === 'week') state.selectedDate = addDays(state.selectedDate, -7);
+        else { const d = parseDate(state.selectedDate); d.setDate(1); d.setMonth(d.getMonth() - 1); state.selectedDate = formatDate(d); }
         renderAll();
       });
       document.getElementById('btnNextPeriod').addEventListener('click', () => {
-        if (state.viewMode === 'month') { const d = parseDate(state.selectedDate); d.setMonth(d.getMonth() + 1); state.selectedDate = formatDate(d); }
-        else state.selectedDate = addDays(state.selectedDate, state.viewMode === 'week' ? 7 : 1);
+        if (state.viewMode === 'day') state.selectedDate = addDays(state.selectedDate, 1);
+        else if (state.viewMode === 'week') state.selectedDate = addDays(state.selectedDate, 7);
+        else { const d = parseDate(state.selectedDate); d.setDate(1); d.setMonth(d.getMonth() + 1); state.selectedDate = formatDate(d); }
         renderAll();
       });
-      document.querySelectorAll('.view-tab-btn').forEach(btn => btn.addEventListener('click', () => { state.viewMode = btn.dataset.view; renderAll(); }));
-      document.querySelectorAll('.cat-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.categoryFilter = btn.dataset.cat; renderAll(); }));
+      document.getElementById('btnGoToday').addEventListener('click', () => { state.selectedDate = formatDate(new Date()); renderAll(); });
 
-      // 등록 버튼
-      ['btnAddEventCard', 'btnMobileFab'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => { if (requireAdmin('일정 등록')) openEventModal(null); });
-      });
-      document.getElementById('eventForm').addEventListener('submit', e => {
-        e.preventDefault();
-        if (!requireAdmin('일과운영 저장')) return;
-        const id = document.getElementById('eventIdInput').value || uid('ev');
-        const grades = Array.from(document.querySelectorAll('.event-grade-chk:checked')).map(c => c.value);
-        const item = {
-          id,
-          date: document.getElementById('eventDateInput').value,
-          category: document.getElementById('eventCategoryInput').value,
-          title: document.getElementById('eventTitleInput').value.trim(),
-          time: document.getElementById('eventTimeInput').value.trim(),
-          manager: document.getElementById('eventManagerInput').value.trim(),
-          grades,
-          note: document.getElementById('eventNoteInput').value.trim()
-        };
-        const idx = state.events.findIndex(x => x.id === id);
-        if (idx >= 0) state.events[idx] = item; else state.events.push(item);
-        saveCoreStateToCloud(); closeModal('eventModal'); renderAll(); showToast('일과운영을 저장했습니다.', 'success');
-      });
-
-      document.getElementById('btnAddTrip').addEventListener('click', () => {
-        if (!requireAdmin('출장 등록')) return;
-        document.getElementById('tripDateInput').value = state.selectedDate;
-        openModal('tripModal');
-      });
-      document.getElementById('tripForm').addEventListener('submit', e => {
-        e.preventDefault();
-        state.trips.push({
-          id: uid('tr'),
-          date: document.getElementById('tripDateInput').value,
-          type: document.getElementById('tripTypeInput').value,
-          name: document.getElementById('tripNameInput').value.trim(),
-          time: document.getElementById('tripTimeInput').value.trim(),
-          reason: document.getElementById('tripReasonInput').value.trim()
-        });
-        saveCoreStateToCloud(); closeModal('tripModal'); renderAll(); e.target.reset();
-      });
-
-      document.getElementById('btnAddSub').addEventListener('click', () => {
-        if (!requireAdmin('보결 등록')) return;
-        document.getElementById('subDateInput').value = state.selectedDate;
-        openModal('subModal');
-      });
-      document.getElementById('subForm').addEventListener('submit', e => {
-        e.preventDefault();
-        state.subs.push({
-          id: uid('sb'),
-          date: document.getElementById('subDateInput').value,
-          period: document.getElementById('subPeriodInput').value.trim(),
-          teacher: document.getElementById('subTeacherInput').value.trim(),
-          target: document.getElementById('subTargetInput').value.trim(),
-          note: document.getElementById('subNoteInput').value.trim()
-        });
-        saveCoreStateToCloud(); closeModal('subModal'); renderAll(); e.target.reset();
-      });
-
-      document.getElementById('btnAddMemo').addEventListener('click', () => {
-        if (!requireAdmin('전달사항 등록')) return;
-        document.getElementById('memoDateInput').value = state.selectedDate;
-        openModal('memoModal');
-      });
-      document.getElementById('memoForm').addEventListener('submit', e => {
-        e.preventDefault();
-        const memo = {
-          id: uid('mm'),
-          date: document.getElementById('memoDateInput').value,
-          author: document.getElementById('memoAuthorInput').value.trim(),
-          content: document.getElementById('memoContentInput').value.trim(),
-          isGuest: false
-        };
-        state.memos.push(memo);
-        saveMemoToCloud(memo); closeModal('memoModal'); renderAll(); e.target.reset();
-      });
-
-      document.getElementById('btnOpenFixedGuidance').addEventListener('click', () => {
+      // 추가 버튼
+      document.getElementById('btnAddEventCard').addEventListener('click', () => requireAdmin('일과운영 등록') && openEventModal());
+      document.getElementById('btnMobileFab').addEventListener('click', () => requireAdmin('일과운영 등록') && openEventModal());
+      document.getElementById('btnAddTrip').addEventListener('click', () => { if (!requireAdmin('출장 등록')) return; document.getElementById('tripDateInput').value = state.selectedDate; document.getElementById('tripNameInput').value = ''; document.getElementById('tripTimeInput').value = ''; document.getElementById('tripReasonInput').value = ''; openModal('tripModal'); });
+      document.getElementById('btnAddSub').addEventListener('click', () => { if (!requireAdmin('보결 등록')) return; document.getElementById('subDateInput').value = state.selectedDate; document.getElementById('subPeriodInput').value = ''; document.getElementById('subTeacherInput').value = ''; document.getElementById('subTargetInput').value = ''; document.getElementById('subNoteInput').value = ''; openModal('subModal'); });
+      document.getElementById('btnAddMemo').addEventListener('click', () => { if (!requireAdmin('전달사항 등록')) return; document.getElementById('memoDateInput').value = state.selectedDate; document.getElementById('memoAuthorInput').value = ''; document.getElementById('memoContentInput').value = ''; openModal('memoModal'); });
+      document.getElementById('btnAddGuidance').addEventListener('click', () => { if (!requireAdmin('학생생활지도 등록')) return; document.getElementById('guidanceDateInput').value = state.selectedDate; document.getElementById('guidanceAuthorInput').value = ''; document.getElementById('guidanceContentInput').value = ''; document.getElementById('guidanceHistoryPanel').classList.add('hidden'); openModal('guidanceModal'); });
+      function openFixedEventModal() {
+        if (!requireAdmin('일과운영 고정값 설정')) return;
+        document.getElementById('fixedEventCategoryInput').value = state.fixedEvent?.category || '교육활동';
+        document.getElementById('fixedEventTitleInput').value = state.fixedEvent?.title || '';
+        document.getElementById('fixedEventTimeInput').value = state.fixedEvent?.time || '';
+        document.getElementById('fixedEventManagerInput').value = state.fixedEvent?.manager || '';
+        document.getElementById('fixedEventNoteInput').value = state.fixedEvent?.note || '';
+        openModal('fixedEventModal');
+      }
+      function openFixedMemoModal() {
+        if (!requireAdmin('전달사항 고정값 설정')) return;
+        document.getElementById('fixedMemoAuthorInput').value = state.fixedMemo?.author || '';
+        document.getElementById('fixedMemoContentInput').value = state.fixedMemo?.content || '';
+        openModal('fixedMemoModal');
+      }
+      function openFixedGuidanceModal() {
         if (!requireAdmin('학생생활지도 고정값 설정')) return;
         document.getElementById('fixedGuidanceAuthorInput').value = state.fixedGuidance?.author || '';
         document.getElementById('fixedGuidanceContentInput').value = state.fixedGuidance?.content || '';
         openModal('fixedGuidanceModal');
+      }
+      document.getElementById('btnOpenFixedEvent').addEventListener('click', openFixedEventModal);
+      document.getElementById('btnOpenFixedMemo').addEventListener('click', openFixedMemoModal);
+      document.getElementById('btnOpenFixedGuidance').addEventListener('click', openFixedGuidanceModal);
+
+      // 고정값 폼 저장 / 해제
+      document.getElementById('fixedEventForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('일과운영 고정값 설정')) return;
+        state.fixedEvent = {
+          category: document.getElementById('fixedEventCategoryInput').value || '교육활동',
+          title: document.getElementById('fixedEventTitleInput').value.trim(),
+          time: document.getElementById('fixedEventTimeInput').value.trim(),
+          manager: document.getElementById('fixedEventManagerInput').value.trim(),
+          note: document.getElementById('fixedEventNoteInput').value.trim()
+        };
+        saveCoreStateToCloud(); closeModal('fixedEventModal'); renderAll();
+        showToast(state.fixedEvent.title ? '일과운영 고정값이 저장되었습니다.' : '일과운영 고정값이 해제되었습니다.', 'success');
+      });
+      document.getElementById('btnClearFixedEvent').addEventListener('click', () => {
+        if (!requireAdmin('일과운영 고정값 해제')) return;
+        state.fixedEvent = { category: '교육활동', title: '', time: '', manager: '', note: '' };
+        saveCoreStateToCloud(); closeModal('fixedEventModal'); renderAll();
+        showToast('일과운영 고정값이 해제되었습니다.', 'info');
+      });
+      document.getElementById('fixedMemoForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('전달사항 고정값 설정')) return;
+        state.fixedMemo = {
+          author: document.getElementById('fixedMemoAuthorInput').value.trim(),
+          content: document.getElementById('fixedMemoContentInput').value.trim()
+        };
+        saveCoreStateToCloud(); closeModal('fixedMemoModal'); renderAll();
+        showToast(state.fixedMemo.content ? '전달사항 고정값이 저장되었습니다.' : '전달사항 고정값이 해제되었습니다.', 'success');
+      });
+      document.getElementById('btnClearFixedMemo').addEventListener('click', () => {
+        if (!requireAdmin('전달사항 고정값 해제')) return;
+        state.fixedMemo = { author: '', content: '' };
+        saveCoreStateToCloud(); closeModal('fixedMemoModal'); renderAll();
+        showToast('전달사항 고정값이 해제되었습니다.', 'info');
       });
       document.getElementById('fixedGuidanceForm').addEventListener('submit', e => {
         e.preventDefault();
@@ -2837,57 +3118,158 @@
           author: document.getElementById('fixedGuidanceAuthorInput').value.trim(),
           content: document.getElementById('fixedGuidanceContentInput').value.trim()
         };
-        saveCoreStateToCloud();
-        closeModal('fixedGuidanceModal');
-        renderAll();
-        showToast(state.fixedGuidance.content ? '학생생활지도 고정값을 저장했습니다.' : '학생생활지도 고정값을 해제했습니다.', 'success');
+        saveCoreStateToCloud(); closeModal('fixedGuidanceModal'); renderAll();
+        showToast(state.fixedGuidance.content ? '학생생활지도 고정값이 저장되었습니다.' : '학생생활지도 고정값이 해제되었습니다.', 'success');
       });
       document.getElementById('btnClearFixedGuidance').addEventListener('click', () => {
         if (!requireAdmin('학생생활지도 고정값 해제')) return;
         state.fixedGuidance = { author: '', content: '' };
-        document.getElementById('fixedGuidanceAuthorInput').value = '';
-        document.getElementById('fixedGuidanceContentInput').value = '';
-        saveCoreStateToCloud();
-        closeModal('fixedGuidanceModal');
-        renderAll();
-        showToast('학생생활지도 고정값을 해제했습니다.', 'info');
+        saveCoreStateToCloud(); closeModal('fixedGuidanceModal'); renderAll();
+        showToast('학생생활지도 고정값이 해제되었습니다.', 'info');
       });
-      document.getElementById('btnAddGuidance').addEventListener('click', () => {
-        if (!requireAdmin('학생생활지도 등록')) return;
-        document.getElementById('guidanceDateInput').value = state.selectedDate;
-        document.getElementById('guidanceContentInput').value = '';
-        document.getElementById('guidanceHistoryPanel').classList.add('hidden');
-        openModal('guidanceModal');
+
+      // 폼 저장
+      document.getElementById('eventForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('일과운영 저장')) return;
+        const id = document.getElementById('eventIdInput').value || uid('ev');
+        const grades = Array.from(document.querySelectorAll('.event-grade-chk:checked')).map(c => c.value);
+        const item = {
+          id, date: document.getElementById('eventDateInput').value,
+          category: document.getElementById('eventCategoryInput').value,
+          title: document.getElementById('eventTitleInput').value.trim(),
+          time: document.getElementById('eventTimeInput').value.trim(),
+          manager: document.getElementById('eventManagerInput').value.trim(),
+          grades, note: document.getElementById('eventNoteInput').value.trim()
+        };
+        const idx = state.events.findIndex(x => x.id === id);
+        if (idx >= 0) state.events[idx] = item; else state.events.push(item);
+        saveCoreStateToCloud(); closeModal('eventModal'); renderAll(); showToast('일과운영을 저장했습니다.', 'success');
       });
-      document.getElementById('guidanceDateInput').addEventListener('change', () => {
-        if (!document.getElementById('guidanceHistoryPanel').classList.contains('hidden')) {
-          renderGuidanceHistory();
-        }
+      document.getElementById('tripForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('출장 저장')) return;
+        state.trips.push({ id: uid('tr'), date: document.getElementById('tripDateInput').value, type: document.getElementById('tripTypeInput').value, name: document.getElementById('tripNameInput').value.trim(), time: document.getElementById('tripTimeInput').value.trim(), reason: document.getElementById('tripReasonInput').value.trim() });
+        saveCoreStateToCloud(); closeModal('tripModal'); renderAll(); showToast('출장·연수를 저장했습니다.', 'success');
       });
-      document.getElementById('btnToggleGuidanceHistory').addEventListener('click', () => {
-        renderGuidanceHistory();
-        document.getElementById('guidanceHistoryPanel').classList.toggle('hidden');
+      document.getElementById('subForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('보결 저장')) return;
+        state.subs.push({ id: uid('sb'), date: document.getElementById('subDateInput').value, period: document.getElementById('subPeriodInput').value.trim(), teacher: document.getElementById('subTeacherInput').value.trim(), target: document.getElementById('subTargetInput').value.trim(), note: document.getElementById('subNoteInput').value.trim() });
+        saveCoreStateToCloud(); closeModal('subModal'); renderAll(); showToast('보결을 저장했습니다.', 'success');
+      });
+      document.getElementById('memoForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!requireAdmin('전달사항 저장')) return;
+        const newMemo = { id: uid('mm'), date: document.getElementById('memoDateInput').value, author: document.getElementById('memoAuthorInput').value.trim(), content: document.getElementById('memoContentInput').value.trim(), isGuest: false };
+        state.memos.push(newMemo);
+        saveMemoToCloud(newMemo); closeModal('memoModal'); renderAll(); showToast('전달사항을 저장했습니다.', 'success');
       });
       document.getElementById('guidanceForm').addEventListener('submit', e => {
         e.preventDefault();
-        const guidance = {
-          id: uid('gd'),
-          date: document.getElementById('guidanceDateInput').value,
-          author: document.getElementById('guidanceAuthorInput').value.trim(),
-          content: document.getElementById('guidanceContentInput').value.trim(),
-          isGuest: false
-        };
-        state.guidances.push(guidance);
-        saveGuidanceToCloud(guidance); closeModal('guidanceModal'); renderAll(); e.target.reset();
+        if (!requireAdmin('학생생활지도 저장')) return;
+        const newGuidance = { id: uid('gd'), date: document.getElementById('guidanceDateInput').value, author: document.getElementById('guidanceAuthorInput').value.trim(), content: document.getElementById('guidanceContentInput').value.trim() };
+        state.guidances.push(newGuidance);
+        saveGuidanceToCloud(newGuidance); closeModal('guidanceModal'); renderAll(); showToast('학생생활지도를 저장했습니다.', 'success');
+      });
+      document.getElementById('btnToggleGuidanceHistory').addEventListener('click', () => {
+        const panel = document.getElementById('guidanceHistoryPanel');
+        if (panel.classList.contains('hidden')) { renderGuidanceHistory(); panel.classList.remove('hidden'); }
+        else panel.classList.add('hidden');
+      });
+      document.getElementById('guidanceDateInput').addEventListener('change', () => {
+        const panel = document.getElementById('guidanceHistoryPanel');
+        if (!panel.classList.contains('hidden')) renderGuidanceHistory();
+      });
+      document.getElementById('guidanceHistoryPanel').addEventListener('click', e => {
+        const btn = e.target.closest('[data-copy-guidance]'); if (!btn) return;
+        const g = state.guidances.find(x => x.id === btn.dataset.copyGuidance); if (!g) return;
+        const ta = document.getElementById('guidanceContentInput');
+        ta.value = ta.value.trim() ? `${ta.value.trim()}\n${g.content}` : g.content;
+        if (g.author && !document.getElementById('guidanceAuthorInput').value.trim()) document.getElementById('guidanceAuthorInput').value = g.author;
+        document.getElementById('guidanceHistoryPanel').classList.add('hidden');
+        showToast('선택한 내용을 불러왔습니다.', 'success');
       });
 
-      // 원클릭 복사 / 미리보기
-      document.getElementById('btnCopyNeis').addEventListener('click', () => copyTextFallback(buildDailyReportText(state.selectedDate), '나이스 업로드용 내용을 복사했습니다.'));
+      // 위임 클릭 (수정 / 삭제 / 주간·월간 날짜 선택)
+      document.body.addEventListener('click', e => {
+        if (e.target.closest('#btnEditFixedEventInline')) { openFixedEventModal(); return; }
+        if (e.target.closest('#btnEditFixedMemoInline')) { openFixedMemoModal(); return; }
+        if (e.target.closest('#btnEditFixedGuidanceInline')) { openFixedGuidanceModal(); return; }
+        const moveEv = e.target.closest('[data-move-event]');
+        if (moveEv) { moveItemInDate('events', moveEv.dataset.moveEvent, Number(moveEv.dataset.dir)); return; }
+        const moveMm = e.target.closest('[data-move-memo]');
+        if (moveMm) { moveItemInDate('memos', moveMm.dataset.moveMemo, Number(moveMm.dataset.dir)); return; }
+        const moveGd = e.target.closest('[data-move-guidance]');
+        if (moveGd) { moveItemInDate('guidances', moveGd.dataset.moveGuidance, Number(moveGd.dataset.dir)); return; }
+        const editEv = e.target.closest('[data-edit-event]');
+        if (editEv && requireAdmin('일과운영 수정')) { const ev = state.events.find(x => x.id === editEv.dataset.editEvent); if (ev) openEventModal(ev); return; }
+        const delEv = e.target.closest('[data-delete-event]');
+        if (delEv && requireAdmin('일과운영 삭제')) {
+          openConfirmModal('일과운영 삭제', '이 일과운영을 삭제하시겠습니까?', () => { state.events = state.events.filter(x => x.id !== delEv.dataset.deleteEvent); saveCoreStateToCloud(); renderAll(); showToast('삭제했습니다.', 'success'); });
+          return;
+        }
+        const delTr = e.target.closest('[data-delete-trip]');
+        if (delTr && requireAdmin('출장 삭제')) {
+          const id = delTr.dataset.deleteTrip;
+          const target = state.trips.find(x => x.id === id);
+          if (target && target.source === 'subBoard') {
+            openConfirmModal('출장·보결 연동 삭제', '보결·출장 현황 보드에서 연동된 일정입니다. 원본 일정도 함께 삭제하시겠습니까?', () => {
+              const prev = state.subBoardEvents;
+              state.subBoardEvents = state.subBoardEvents.filter(ev => ev.id !== target.subBoardEventId);
+              syncSubBoardEventsToCloud(prev, state.subBoardEvents);
+              showToast('원본 일정을 삭제했습니다.', 'success');
+            });
+          } else {
+            state.trips = state.trips.filter(x => x.id !== id);
+            saveCoreStateToCloud(); renderAll(); showToast('삭제했습니다.', 'success');
+          }
+          return;
+        }
+        const delSb = e.target.closest('[data-delete-sub]');
+        if (delSb && requireAdmin('보결 삭제')) {
+          const id = delSb.dataset.deleteSub;
+          const target = state.subs.find(x => x.id === id);
+          if (target && target.source === 'subBoard') {
+            const prev = state.subBoardEvents;
+            state.subBoardEvents = state.subBoardEvents.map(ev => {
+              if (ev.id !== target.subBoardEventId) return ev;
+              const nextSubs = { ...(ev.subs || {}) };
+              delete nextSubs[String(target.subBoardPeriod)];
+              return { ...ev, subPeriods: (ev.subPeriods || []).filter(p => Number(p) !== Number(target.subBoardPeriod)), subs: nextSubs };
+            });
+            syncSubBoardEventsToCloud(prev, state.subBoardEvents);
+            showToast('보결 교시를 삭제했습니다.', 'success');
+          } else {
+            state.subs = state.subs.filter(x => x.id !== id);
+            saveCoreStateToCloud(); renderAll(); showToast('삭제했습니다.', 'success');
+          }
+          return;
+        }
+        const delMm = e.target.closest('[data-delete-memo]');
+        if (delMm && requireAdmin('전달사항 삭제')) {
+          const memoId = delMm.dataset.deleteMemo;
+          state.memos = state.memos.filter(x => x.id !== memoId);
+          deleteMemoFromCloud(memoId); renderAll(); showToast('삭제했습니다.', 'success'); return;
+        }
+        const delGd = e.target.closest('[data-delete-guidance]');
+        if (delGd && requireAdmin('학생생활지도 삭제')) {
+          const gdId = delGd.dataset.deleteGuidance;
+          state.guidances = state.guidances.filter(x => x.id !== gdId);
+          deleteGuidanceFromCloud(gdId); renderAll(); showToast('삭제했습니다.', 'success'); return;
+        }
+        const pick = e.target.closest('[data-pick-date]');
+        if (pick) { state.selectedDate = pick.dataset.pickDate; state.viewMode = 'day'; renderAll(); }
+      });
+
+      // 복사 & 미리보기 & 공유
+      document.getElementById('btnCopyNeis').addEventListener('click', () => copyTextFallback(buildDailyReportText(state.selectedDate), '나이스 업로드용 텍스트가 복사되었습니다.'));
       document.getElementById('btnOpenCopyPreview').addEventListener('click', openCopyPreviewModal);
       document.getElementById('btnPreviewPrevDate').addEventListener('click', () => { state.selectedDate = addDays(state.selectedDate, -1); renderAll(); openCopyPreviewModal(); });
       document.getElementById('btnPreviewNextDate').addEventListener('click', () => { state.selectedDate = addDays(state.selectedDate, 1); renderAll(); openCopyPreviewModal(); });
+      document.getElementById('btnCopyPreviewText').addEventListener('click', () => copyTextFallback(document.getElementById('copyPreviewTextarea').value, '본문이 복사되었습니다.'));
       document.getElementById('btnCreateReportShareLink').addEventListener('click', createReportShareLink);
-      document.getElementById('btnCopyPreviewText').addEventListener('click', () => copyTextFallback(document.getElementById('copyPreviewTextarea').value));
+      document.getElementById('btnReportGuestCopy').addEventListener('click', () => copyTextFallback(document.getElementById('reportGuestBody').textContent, '공유된 교무일지를 복사했습니다.'));
 
       // 교육활동지원계획
       document.getElementById('btnOpenNewsletterModal').addEventListener('click', () => {
@@ -2898,300 +3280,221 @@
       ['newsletterMonthInput', 'newsletterIssueInput', 'newsletterDeptInput', 'newsletterTitleInput', 'newsletterGreetingInput', 'newsletterFooterInput'].forEach(id => {
         document.getElementById(id).addEventListener('input', renderNewsletterSheet);
       });
+      document.getElementById('newsletterEventSelectList').addEventListener('change', e => {
+        const chk = e.target.closest('.newsletter-event-chk');
+        if (!chk) return;
+        const evId = chk.dataset.evId;
+        const set = new Set(state.newsletterExcludedIds || []);
+        if (chk.checked) set.delete(evId);
+        else set.add(evId);
+        state.newsletterExcludedIds = Array.from(set);
+        renderNewsletterSheet();
+      });
       document.getElementById('btnNewsletterSelectAll').addEventListener('click', () => {
         const monthIds = new Set(getNewsletterMonthEvents().map(ev => ev.id));
         state.newsletterExcludedIds = (state.newsletterExcludedIds || []).filter(id => !monthIds.has(id));
         renderNewsletterSheet();
       });
       document.getElementById('btnNewsletterDeselectAll').addEventListener('click', () => {
-        const excluded = new Set(state.newsletterExcludedIds || []);
-        getNewsletterMonthEvents().forEach(ev => excluded.add(ev.id));
-        state.newsletterExcludedIds = Array.from(excluded);
-        renderNewsletterSheet();
-      });
-      document.getElementById('newsletterEventSelectList').addEventListener('change', e => {
-        const chk = e.target.closest('.newsletter-event-chk');
-        if (!chk) return;
-        const evId = chk.dataset.evId;
-        const excluded = new Set(state.newsletterExcludedIds || []);
-        if (chk.checked) excluded.delete(evId);
-        else excluded.add(evId);
-        state.newsletterExcludedIds = Array.from(excluded);
+        const monthIds = getNewsletterMonthEvents().map(ev => ev.id);
+        const set = new Set(state.newsletterExcludedIds || []);
+        monthIds.forEach(id => set.add(id));
+        state.newsletterExcludedIds = Array.from(set);
         renderNewsletterSheet();
       });
       document.getElementById('btnPrintNewsletter').addEventListener('click', printNewsletter);
       document.getElementById('btnExportNewsletterOdt').addEventListener('click', exportNewsletterOdt);
       document.getElementById('btnExportNewsletterDoc').addEventListener('click', exportNewsletterDoc);
 
-      // 보결·출장 보드 & 외부 입력 링크
-      document.getElementById('btnOpenSubBoardPopup').addEventListener('click', () => { if (requireAdmin('보결·출장 현황 보드 관리')) openSubBoardPopup(); });
+      // 보결·출장 현황 보드 팝업 / 동기화 / 외부 입력 링크
+      document.getElementById('btnOpenSubBoardPopup').addEventListener('click', () => requireAdmin('보결·출장 현황 보드') && openSubBoardPopup());
       document.getElementById('btnCloseSubBoardPopup').addEventListener('click', closeSubBoardPopup);
-      document.getElementById('btnOpenSubBoardImport').addEventListener('click', () => { if (requireAdmin('출장·보결 동기화')) openModal('subBoardImportModal'); });
+      document.getElementById('btnOpenSubBoardImport').addEventListener('click', () => requireAdmin('출장·보결 동기화') && openModal('subBoardImportModal'));
       document.getElementById('btnFetchSubBoardFirebase').addEventListener('click', fetchSubBoardFromFirebase);
 
       document.getElementById('btnOpenMemoShareModal').addEventListener('click', () => {
         activeShareLinkType = 'memo';
-        const base = location.href.startsWith('http') ? location.href.split('#')[0].split('?')[0] : 'https://example.github.io/school-log/';
         document.getElementById('shareLinkModalTitle').textContent = '전달사항 외부 입력 링크';
-        document.getElementById('shareLinkModalDesc').textContent = '아래 링크로 접속하면 로그인 없이 전달사항을 입력할 수 있습니다.';
-        document.getElementById('shareLinkUrlInput').value = `${base}?memoToken=shared`;
+        document.getElementById('shareLinkModalDesc').textContent = '이 링크를 열면 로그인 없이 전달사항을 등록할 수 있습니다.';
+        document.getElementById('shareLinkUrlInput').value = location.href.startsWith('http') ? `${location.href.split('?')[0].split('#')[0]}?memoToken=public` : '?memoToken=public';
         openModal('shareLinkModal');
       });
       document.getElementById('btnOpenGuidanceShareModal').addEventListener('click', () => {
         activeShareLinkType = 'guidance';
-        const base = location.href.startsWith('http') ? location.href.split('#')[0].split('?')[0] : 'https://example.github.io/school-log/';
         document.getElementById('shareLinkModalTitle').textContent = '학생생활지도 외부 입력 링크';
-        document.getElementById('shareLinkModalDesc').textContent = '아래 링크로 접속하면 로그인 없이 학생생활지도 내용을 입력할 수 있습니다.';
-        document.getElementById('shareLinkUrlInput').value = `${base}?guidanceToken=shared`;
+        document.getElementById('shareLinkModalDesc').textContent = '이 링크를 열면 로그인 없이 학생생활지도를 등록할 수 있습니다.';
+        document.getElementById('shareLinkUrlInput').value = location.href.startsWith('http') ? `${location.href.split('?')[0].split('#')[0]}?guidanceToken=public` : '?guidanceToken=public';
         openModal('shareLinkModal');
       });
       document.getElementById('btnOpenSubBoardGuestLink').addEventListener('click', () => {
         activeShareLinkType = 'subBoard';
-        const base = location.href.startsWith('http') ? location.href.split('#')[0].split('?')[0] : 'https://example.github.io/school-log/';
-        document.getElementById('shareLinkModalTitle').textContent = '출장·보결 외부 입력 링크';
-        document.getElementById('shareLinkModalDesc').textContent = '외부 입력 화면에서는 보결 담당자 성명 입력이 관리자 전용으로 잠기며, 성명이 마스킹(*) 표시됩니다.';
-        document.getElementById('shareLinkUrlInput').value = `${base}?subBoardToken=shared`;
+        document.getElementById('shareLinkModalTitle').textContent = '출장 · 보결 외부 입력 링크';
+        document.getElementById('shareLinkModalDesc').textContent = '이 링크를 열면 로그인 없이 출장·보결 현황을 확인하고 일정을 등록할 수 있습니다.';
+        document.getElementById('shareLinkUrlInput').value = location.href.startsWith('http') ? `${location.href.split('?')[0].split('#')[0]}?subBoardToken=public` : '?subBoardToken=public';
         openModal('shareLinkModal');
       });
       document.getElementById('btnCopyShareLinkUrl').addEventListener('click', () => copyTextFallback(document.getElementById('shareLinkUrlInput').value, '외부 입력 링크가 복사되었습니다.'));
       document.getElementById('btnPreviewShareLink').addEventListener('click', () => {
         closeModal('shareLinkModal');
         if (activeShareLinkType === 'memo') {
-          document.getElementById('memoGuestDate').value = state.selectedDate;
           document.getElementById('appShell').classList.add('hidden');
+          document.getElementById('memoGuestDate').value = state.selectedDate;
           document.getElementById('memoGuestView').classList.remove('hidden');
         } else if (activeShareLinkType === 'guidance') {
-          document.getElementById('guidanceGuestDate').value = state.selectedDate;
-          document.getElementById('guidanceGuestContent').value = '';
           document.getElementById('appShell').classList.add('hidden');
+          document.getElementById('guidanceGuestDate').value = state.selectedDate;
           document.getElementById('guidanceGuestView').classList.remove('hidden');
-        } else {
-          openSubBoardGuestView();
-        }
-      });
-      document.getElementById('btnMemoGuestClose').addEventListener('click', () => {
-        document.getElementById('memoGuestView').classList.add('hidden');
-        document.getElementById('appShell').classList.remove('hidden');
-      });
-      document.getElementById('memoGuestForm').addEventListener('submit', e => {
-        e.preventDefault();
-        const memo = { id: uid('mm'), date: document.getElementById('memoGuestDate').value, author: document.getElementById('memoGuestAuthor').value.trim(), content: document.getElementById('memoGuestContent').value.trim(), isGuest: true };
-        state.memos.push(memo);
-        saveMemoToCloud(memo); e.target.reset(); document.getElementById('memoGuestDate').value = state.selectedDate; showToast('전달사항이 등록되었습니다.', 'success');
-      });
-      document.getElementById('btnGuidanceGuestClose').addEventListener('click', () => {
-        document.getElementById('guidanceGuestView').classList.add('hidden');
-        document.getElementById('appShell').classList.remove('hidden');
-      });
-      document.getElementById('guidanceGuestForm').addEventListener('submit', e => {
-        e.preventDefault();
-        const dVal = document.getElementById('guidanceGuestDate').value || state.selectedDate;
-        const guidance = {
-          id: uid('gd'),
-          date: dVal,
-          author: document.getElementById('guidanceGuestAuthor').value.trim(),
-          content: document.getElementById('guidanceGuestContent').value.trim(),
-          isGuest: true
-        };
-        state.guidances.push(guidance);
-        saveGuidanceToCloud(guidance);
-        e.target.reset();
-        document.getElementById('guidanceGuestDate').value = dVal;
-        showToast('학생생활지도가 등록되었습니다.', 'success');
-      });
-      document.getElementById('btnSubBoardGuestBack').addEventListener('click', () => {
-        document.getElementById('subBoardGuestView').classList.add('hidden');
-        document.getElementById('appShell').classList.remove('hidden');
+        } else openSubBoardGuestView();
       });
 
-      // 기능관리 (엑셀 / 월 삭제 / 백업)
-      document.getElementById('btnDownloadExcelTemplate').addEventListener('click', () => { if (requireAdmin('엑셀 양식 다운로드')) downloadExcelTemplate(); });
-      document.getElementById('btnUploadExcelTrigger').addEventListener('click', () => { if (requireAdmin('엑셀 일괄 등록')) document.getElementById('excelFileInput').click(); });
+      document.getElementById('btnMemoGuestClose').addEventListener('click', () => { document.getElementById('memoGuestView').classList.add('hidden'); document.getElementById('appShell').classList.remove('hidden'); renderAll(); });
+      document.getElementById('memoGuestForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const newMemo = { id: uid('mm'), date: document.getElementById('memoGuestDate').value, author: document.getElementById('memoGuestAuthor').value.trim(), content: document.getElementById('memoGuestContent').value.trim(), isGuest: true };
+        state.memos.push(newMemo);
+        saveMemoToCloud(newMemo);
+        document.getElementById('memoGuestContent').value = '';
+        showToast('전달사항이 등록되었습니다.', 'success');
+      });
+      document.getElementById('btnGuidanceGuestClose').addEventListener('click', () => { document.getElementById('guidanceGuestView').classList.add('hidden'); document.getElementById('appShell').classList.remove('hidden'); renderAll(); });
+      document.getElementById('guidanceGuestForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const newGuidance = { id: uid('gd'), date: document.getElementById('guidanceGuestDate').value, author: document.getElementById('guidanceGuestAuthor').value.trim(), content: document.getElementById('guidanceGuestContent').value.trim(), isGuest: true };
+        state.guidances.push(newGuidance);
+        saveGuidanceToCloud(newGuidance);
+        document.getElementById('guidanceGuestContent').value = '';
+        showToast('학생생활지도가 등록되었습니다.', 'success');
+      });
+      document.getElementById('btnSubBoardGuestBack').addEventListener('click', () => { document.getElementById('subBoardGuestView').classList.add('hidden'); document.getElementById('appShell').classList.remove('hidden'); renderAll(); });
+
+      // 관리자 기능관리
+      document.getElementById('btnDownloadExcelTemplate').addEventListener('click', () => requireAdmin('엑셀 양식 다운로드') && downloadExcelTemplate());
+      document.getElementById('btnUploadExcelTrigger').addEventListener('click', () => requireAdmin('엑셀 업로드') && document.getElementById('excelFileInput').click());
       document.getElementById('excelFileInput').addEventListener('change', e => {
-        const f = e.target.files?.[0]; e.target.value = ''; if (!f || typeof XLSX === 'undefined') return;
-        const r = new FileReader();
-        r.onload = () => {
+        const file = e.target.files[0]; if (!file || typeof XLSX === 'undefined') return;
+        const reader = new FileReader();
+        reader.onload = ev => {
           try {
-            const wb = XLSX.read(r.result, { type: 'array' });
+            const wb = XLSX.read(ev.target.result, { type: 'array' });
             const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-            let count = 0;
-            rows.slice(1).forEach(cols => {
-              if (!cols[0] || !cols[2]) return;
-              state.events.push({ id: uid('ev'), date: String(cols[0]).trim(), category: String(cols[1] || '교육활동').trim(), title: String(cols[2]).trim(), time: String(cols[3] || '').trim(), manager: String(cols[4] || '').trim(), grades: cols[5] ? String(cols[5]).split(',').map(x => x.trim()).filter(Boolean) : [], note: String(cols[6] || '').trim() });
-              count++;
+            let added = 0;
+            rows.slice(1).forEach(r => {
+              const dt = String(r[0] || '').trim(), title = String(r[2] || '').trim();
+              if (!dt || !title) return;
+              state.events.push({ id: uid('ev'), date: dt, category: String(r[1] || '교육활동').trim(), title, time: String(r[3] || '').trim(), manager: String(r[4] || '').trim(), grades: r[5] ? String(r[5]).split(',').map(s => s.trim()) : [], note: String(r[6] || '').trim() });
+              added++;
             });
-            saveCoreStateToCloud(); renderAll(); showToast(`${count}건의 일과운영을 등록했습니다.`, 'success');
-          } catch (_) { showToast('엑셀 파일을 읽지 못했습니다.', 'error'); }
+            saveCoreStateToCloud(); renderAll(); showToast(`${added}건을 일괄 등록했습니다.`, 'success');
+          } catch (_) { showToast('엑셀 파일 읽기에 실패했습니다.', 'error'); }
         };
-        r.readAsArrayBuffer(f);
+        reader.readAsArrayBuffer(file); e.target.value = '';
       });
-      document.getElementById('btnOpenMonthDeleteModal').addEventListener('click', () => {
-        if (!requireAdmin('월 단위 삭제')) return;
-        document.getElementById('monthDeleteTargetInput').value = state.selectedDate.slice(0, 7);
-        openModal('monthDeleteModal');
-      });
+      document.getElementById('btnOpenMonthDeleteModal').addEventListener('click', () => { if (!requireAdmin('월 단위 삭제')) return; document.getElementById('monthDeleteTargetInput').value = state.selectedDate.slice(0, 7); openModal('monthDeleteModal'); });
       document.getElementById('btnConfirmMonthDelete').addEventListener('click', () => {
         const ym = document.getElementById('monthDeleteTargetInput').value;
-        if (!ym) return;
         state.events = state.events.filter(ev => !String(ev.date || '').startsWith(ym));
         saveCoreStateToCloud(); closeModal('monthDeleteModal'); renderAll(); showToast(`${ym} 일과운영을 삭제했습니다.`, 'success');
       });
-      document.getElementById('btnExportBackupJson').addEventListener('click', () => { if (requireAdmin('JSON 백업')) exportBackupJson(); });
-      document.getElementById('btnImportBackupJsonTrigger').addEventListener('click', () => { if (requireAdmin('JSON 복구')) document.getElementById('backupJsonFileInput').click(); });
+      document.getElementById('btnExportBackupJson').addEventListener('click', () => requireAdmin('JSON 백업 저장') && exportBackupJson());
+      document.getElementById('btnImportBackupJsonTrigger').addEventListener('click', () => requireAdmin('JSON 백업 복구') && document.getElementById('backupJsonFileInput').click());
       document.getElementById('backupJsonFileInput').addEventListener('change', e => {
-        const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
           try {
-            const p = JSON.parse(r.result);
-            state.events = Array.isArray(p.events) ? p.events : [];
-            state.trips = Array.isArray(p.trips) ? p.trips : [];
-            state.subs = Array.isArray(p.subs) ? p.subs : [];
-            state.memos = Array.isArray(p.memos) ? p.memos : [];
-            state.guidances = Array.isArray(p.guidances) ? p.guidances : [];
-            state.fixedGuidance = (p.fixedGuidance && typeof p.fixedGuidance === 'object')
-              ? { author: String(p.fixedGuidance.author || ''), content: String(p.fixedGuidance.content || '') }
-              : { author: '', content: '' };
-            state.subBoardEvents = Array.isArray(p.subBoardEvents) ? p.subBoardEvents : [];
+            const p = JSON.parse(ev.target.result);
+            state.events = Array.isArray(p.events) ? p.events : state.events;
+            state.trips = Array.isArray(p.trips) ? p.trips : state.trips;
+            state.subs = Array.isArray(p.subs) ? p.subs : state.subs;
+            state.memos = Array.isArray(p.memos) ? p.memos : state.memos;
+            state.guidances = Array.isArray(p.guidances) ? p.guidances : state.guidances;
+            if (p.fixedEvent && typeof p.fixedEvent === 'object') {
+              state.fixedEvent = { category: String(p.fixedEvent.category || '교육활동'), title: String(p.fixedEvent.title || ''), time: String(p.fixedEvent.time || ''), manager: String(p.fixedEvent.manager || ''), note: String(p.fixedEvent.note || '') };
+            }
+            if (p.fixedMemo && typeof p.fixedMemo === 'object') {
+              state.fixedMemo = { author: String(p.fixedMemo.author || ''), content: String(p.fixedMemo.content || '') };
+            }
+            if (p.fixedGuidance && typeof p.fixedGuidance === 'object') {
+              state.fixedGuidance = { author: String(p.fixedGuidance.author || ''), content: String(p.fixedGuidance.content || '') };
+            }
+            if (Array.isArray(p.subBoardEvents)) state.subBoardEvents = p.subBoardEvents;
             syncSubBoardToDailyLists();
-            saveLocalData(); pushAllDataToCloud(); renderAll(); showToast('백업 데이터를 복구했습니다.', 'success');
-          } catch (_) { showToast('올바른 JSON 백업 파일이 아닙니다.', 'error'); }
+            saveLocalData(); renderAll(); pushAllDataToCloud(); showToast('백업을 복구했습니다.', 'success');
+          } catch (_) { showToast('백업 JSON 형식이 올바르지 않습니다.', 'error'); }
         };
-        r.readAsText(f);
+        reader.readAsText(file); e.target.value = '';
       });
-
-      // 동적 클릭 이벤트 위임
-      document.addEventListener('click', e => {
-        const pick = e.target.closest('[data-pick-date]');
-        if (pick) { state.selectedDate = pick.dataset.pickDate; state.viewMode = 'day'; renderAll(); return; }
-        const copyGd = e.target.closest('[data-copy-guidance]');
-        if (copyGd) {
-          const g = state.guidances.find(x => x.id === copyGd.dataset.copyGuidance);
-          if (g) {
-            document.getElementById('guidanceContentInput').value = g.content;
-            if (!document.getElementById('guidanceAuthorInput').value.trim()) document.getElementById('guidanceAuthorInput').value = g.author || '';
-            document.getElementById('guidanceHistoryPanel').classList.add('hidden');
-            showToast('이전 내용을 복사했습니다.', 'success');
-          }
-          return;
-        }
-        const editEv = e.target.closest('[data-edit-event]');
-        if (editEv) { if (requireAdmin('일과운영 수정')) { const ev = state.events.find(x => x.id === editEv.dataset.editEvent); if (ev) openEventModal(ev); } return; }
-        const delEv = e.target.closest('[data-delete-event]');
-        if (delEv) { if (requireAdmin('일과운영 삭제')) openConfirmModal('일과운영 삭제', '이 일과운영을 삭제할까요?', () => { state.events = state.events.filter(x => x.id !== delEv.dataset.deleteEvent); saveCoreStateToCloud(); renderAll(); }); return; }
-        const delTr = e.target.closest('[data-delete-trip]');
-        if (delTr) {
-          if (requireAdmin('출장 삭제')) {
-            const trId = delTr.dataset.deleteTrip;
-            const target = state.trips.find(x => x.id === trId);
-            if (target && target.source === 'subBoard' && target.subBoardEventId) {
-              const prevEvents = state.subBoardEvents.slice();
-              state.subBoardEvents = state.subBoardEvents.filter(ev => ev.id !== target.subBoardEventId);
-              syncSubBoardEventsToCloud(prevEvents, state.subBoardEvents);
-            } else {
-              state.trips = state.trips.filter(x => x.id !== trId);
-              saveCoreStateToCloud();
-              renderAll();
-            }
-          }
-          return;
-        }
-        const delSb = e.target.closest('[data-delete-sub]');
-        if (delSb) {
-          if (requireAdmin('보결 삭제')) {
-            const sbId = delSb.dataset.deleteSub;
-            const target = state.subs.find(x => x.id === sbId);
-            if (target && target.source === 'subBoard' && target.subBoardEventId) {
-              const prevEvents = state.subBoardEvents.map(ev => ({ ...ev }));
-              state.subBoardEvents = state.subBoardEvents.map(ev => {
-                if (ev.id !== target.subBoardEventId) return ev;
-                const nextPeriods = (Array.isArray(ev.subPeriods) ? ev.subPeriods : []).filter(p => Number(p) !== Number(target.subBoardPeriod));
-                const nextSubs = { ...(ev.subs || {}) };
-                delete nextSubs[String(target.subBoardPeriod)];
-                return { ...ev, subPeriods: nextPeriods, subs: nextSubs, needsSub: nextPeriods.length > 0 };
-              });
-              syncSubBoardEventsToCloud(prevEvents, state.subBoardEvents);
-            } else {
-              state.subs = state.subs.filter(x => x.id !== sbId);
-              saveCoreStateToCloud();
-              renderAll();
-            }
-          }
-          return;
-        }
-        const delMm = e.target.closest('[data-delete-memo]');
-        if (delMm) { if (requireAdmin('전달사항 삭제')) { const mmId = delMm.dataset.deleteMemo; state.memos = state.memos.filter(x => x.id !== mmId); deleteMemoFromCloud(mmId); renderAll(); } return; }
-        const delGd = e.target.closest('[data-delete-guidance]');
-        if (delGd) { if (requireAdmin('학생생활지도 삭제')) { const gdId = delGd.dataset.deleteGuidance; state.guidances = state.guidances.filter(x => x.id !== gdId); deleteGuidanceFromCloud(gdId); renderAll(); } return; }
-        const editFixed = e.target.closest('#btnEditFixedGuidanceInline');
-        if (editFixed) {
-          if (requireAdmin('학생생활지도 고정값 설정')) {
-            document.getElementById('fixedGuidanceAuthorInput').value = state.fixedGuidance?.author || '';
-            document.getElementById('fixedGuidanceContentInput').value = state.fixedGuidance?.content || '';
-            openModal('fixedGuidanceModal');
-          }
-          return;
-        }
-      });
-
-      document.getElementById('btnReportGuestCopy').addEventListener('click', () => copyTextFallback(document.getElementById('reportGuestBody').textContent));
     }
 
     // =========================================================================
-    // 앱 시작점
+    // 앱 시작 분기
     // =========================================================================
-    function bootstrap() {
+    async function initApp() {
+      loadLocalData();
       bindEvents();
-      const params = new URLSearchParams(location.search);
-      if (params.has('memoToken')) {
-        loadLocalData();
-        document.getElementById('memoGuestDate').value = state.selectedDate;
-        document.getElementById('memoGuestView').classList.remove('hidden');
-        if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) startCloudSync();
-        return;
-      }
-      if (params.has('guidanceToken')) {
-        loadLocalData();
-        document.getElementById('guidanceGuestDate').value = state.selectedDate;
-        document.getElementById('guidanceGuestContent').value = '';
-        document.getElementById('guidanceGuestView').classList.remove('hidden');
-        if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) startCloudSync();
-        return;
-      }
-      if (params.has('subBoardToken')) {
-        loadLocalData();
-        openSubBoardGuestView();
-        if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) startCloudSync();
-        return;
-      }
-      if (location.hash.startsWith('#reportData=')) {
+
+      // URL 파라미터/해시 특수 화면 우선 처리
+      const hash = location.hash || '';
+      if (hash.startsWith('#reportData=')) {
         try {
-          const data = JSON.parse(decodeBase64Url(location.hash.slice('#reportData='.length)));
-          document.getElementById('reportGuestTitle').textContent = `${data.date || ''} 교무일지`;
-          document.getElementById('reportGuestBody').textContent = data.text || '';
+          const decoded = JSON.parse(decodeBase64Url(hash.slice('#reportData='.length)));
+          document.getElementById('reportGuestTitle').textContent = `${decoded.date || ''} 교무일지 미리보기`;
+          document.getElementById('reportGuestBody').textContent = decoded.text || '';
           document.getElementById('reportGuestView').classList.remove('hidden');
           return;
         } catch (_) {}
       }
 
+      // Firebase 설정 시 실시간 동기화 즉시 시작
       if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
-        setupAuthGateUI();
-        enterAppShell(false);
         startCloudSync();
-        loadSchoolLogFirebase().then(cloud => {
-          if (!cloud) return;
-          cloud.authUnsub = cloud.modules.authMod.onAuthStateChanged(cloud.auth, user => {
-            cloud.user = user || null;
-            enterAppShell(Boolean(user && isAdminEmail(user.email)));
-          });
-        }).catch(() => {});
+      } else {
+        updateCloudSyncBadge('local', '기기 저장');
+      }
+
+      const params = new URLSearchParams(location.search);
+      if (params.has('memoToken')) {
+        document.getElementById('memoGuestDate').value = state.selectedDate;
+        document.getElementById('memoGuestView').classList.remove('hidden');
         return;
       }
-      enterAppShell(safeGetStorage(sessionStorage, SESSION_UNLOCK_KEY, '') === '1');
+      if (params.has('guidanceToken')) {
+        document.getElementById('guidanceGuestDate').value = state.selectedDate;
+        document.getElementById('guidanceGuestView').classList.remove('hidden');
+        return;
+      }
+      if (params.has('subBoardToken')) {
+        openSubBoardGuestView();
+        return;
+      }
+
+      // Firebase 설정 시 인증 상태 확인
+      if (isFirebaseConfigured(SCHOOL_LOG_FIREBASE_CONFIG)) {
+        try {
+          const cloud = await loadSchoolLogFirebase();
+          const { onAuthStateChanged } = cloud.modules.authMod;
+          onAuthStateChanged(cloud.auth, user => {
+            if (user && isAdminEmail(user.email)) {
+              enterAppShell(true);
+            } else {
+              enterAppShell(false);
+            }
+          });
+          return;
+        } catch (err) {
+          console.error('Firebase 초기화 실패:', err);
+        }
+      }
+
+      // 로컬 폴백: 세션 잠금 해제 여부 확인
+      if (safeGetStorage(sessionStorage, SESSION_UNLOCK_KEY, '') === '1') {
+        enterAppShell(true);
+      } else {
+        enterAppShell(false);
+      }
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrap);
-    else bootstrap();
+    initApp();
   </script>
 </body>
 </html>
